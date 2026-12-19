@@ -23,6 +23,8 @@ public class CharacterProfile {
     private String externalId;
     private String sourceUrl;
     private String race;
+    private String age;
+    private String pronouns;
     private String gender;
     private String sexuality;
     private String orientation;
@@ -93,6 +95,10 @@ public class CharacterProfile {
     public void setSourceUrl(String sourceUrl) { this.sourceUrl = sourceUrl; }
     public String getRace() { return race; }
     public void setRace(String race) { this.race = race; }
+    public String getAge() { return age; }
+    public void setAge(String age) { this.age = age; }
+    public String getPronouns() { return pronouns; }
+    public void setPronouns(String pronouns) { this.pronouns = pronouns; }
     public String getGender() { return gender; }
     public void setGender(String gender) { this.gender = gender; }
     public String getSexuality() { return sexuality; }
