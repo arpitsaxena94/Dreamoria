@@ -299,11 +299,43 @@ function generateCharacter(){
  generatedCharacter={name,role:archetype,archetype,setting,seed,icon:'✨',...identity,stats,traits:[trait],flaws:[flaw],ideals:[ideal],bonds:[bond],quirks:[quirk],abilities:[ability],backstory,bio,personality:trait};
  const statHtml=Object.entries(stats).map(([k,v])=>`<div class="stat-pill"><b>${v}</b><small>${k}</small></div>`).join('');
  const section=(label,value)=>`<div class="forge-section"><b style="color:#f4d28b">${label}:</b> ${esc(value)}</div>`;
+ const portraitHtml=`<div style="margin:14px 0;padding:12px;border:1px solid #e8c27b55;border-radius:12px;background:#171526"><div class="bar" style="margin:0 0 10px"><b style="color:#f4d28b">🎨 Character Portrait</b><span id="portraitStatus" style="font-size:12px;color:#c9b8ff">${generatedCharacter.image?'Portrait ready':'No portrait generated yet'}</span></div><div id="portraitPreview" style="display:${generatedCharacter.image?'block':'none'};text-align:center;margin-bottom:10px">${generatedCharacter.image?`<img src="${esc(generatedCharacter.image)}" alt="Character portrait" style="width:min(260px,100%);aspect-ratio:1;object-fit:cover;border-radius:12px;border:1px solid #e8c27b88">`:''}</div><button class="btn gold" type="button" id="portraitButton" onclick="generateCharacterPortrait()">🎨 Generate Character Portrait</button><small style="display:block;color:#a99cbd;margin-top:8px">Free generation · May take a little time · One image per ~45 seconds per IP</small></div>`;
  const identityFields=[['race','Race / Species'],['age','Age'],['pronouns','Pronouns'],['gender','Gender'],['sexuality','Sexuality'],['orientation','Orientation'],['category','Custom Category']];
  const identityHtml=`<h4 style="color:#f4d28b;margin:14px 0 8px">Character Identity</h4><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">${identityFields.map(([key,label])=>`<label style="display:block;color:#c9b8ff;font-size:12px">${label}<input data-forge-field="${key}" value="${esc(generatedCharacter[key])}" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px;border-radius:8px;background:#171526;color:#fff;border:1px solid #51466d"></label>`).join('')}</div><small style="color:#a99bbd">You can edit these fields before saving.</small>`;
- const el=document.getElementById('forgeResult');el.classList.add('show');el.innerHTML=`<div class="bar"><div><h2 style="margin:0;color:#f4d28b">${esc(name)}</h2><small>${esc(setting)} · ${esc(archetype)} · Seed: ${esc(seed)}</small></div><span>✦ Generated</span></div>${identityHtml}<h4 style="color:#f4d28b;margin:14px 0 8px">Stats</h4><div class="stat-grid">${statHtml}</div>${section('Traits',trait)}${section('Flaws',flaw)}${section('Ideals',ideal)}${section('Bonds',bond)}${section('Quirks',quirk)}${section('Abilities',ability)}${section('Bio',bio)}${section('Detailed Backstory',backstory)}<div class="right" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn gold" onclick="saveGeneratedCharacter()">💾 Save to Characters</button><button class="btn" onclick="copyGeneratedCharacter()">Copy</button><button class="btn" onclick="downloadGeneratedCharacter()">Download JSON</button></div>`;
+ const el=document.getElementById('forgeResult');el.classList.add('show');el.innerHTML=`<div class="bar"><div><h2 style="margin:0;color:#f4d28b">${esc(name)}</h2><small>${esc(setting)} · ${esc(archetype)} · Seed: ${esc(seed)}</small></div><span>✦ Generated</span></div>${identityHtml}${portraitHtml}<h4 style="color:#f4d28b;margin:14px 0 8px">Stats</h4><div class="stat-grid">${statHtml}</div>${section('Traits',trait)}${section('Flaws',flaw)}${section('Ideals',ideal)}${section('Bonds',bond)}${section('Quirks',quirk)}${section('Abilities',ability)}${section('Bio',bio)}${section('Detailed Backstory',backstory)}<div class="right" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn gold" onclick="saveGeneratedCharacter()">💾 Save to Characters</button><button class="btn" onclick="copyGeneratedCharacter()">Copy</button><button class="btn" onclick="downloadGeneratedCharacter()">Download JSON</button></div>`;
 }
-async function saveGeneratedCharacter(){if(!generatedCharacter)return;const g=generatedCharacter;document.querySelectorAll('#forgeResult [data-forge-field]').forEach(input=>{g[input.dataset.forgeField]=input.value.trim();});const payload={name:g.name,role:g.role,icon:g.icon,bio:g.bio,backstory:g.backstory,personality:g.personality,archetype:g.archetype,setting:g.setting,seed:g.seed,race:g.race,age:g.age,pronouns:g.pronouns,gender:g.gender,sexuality:g.sexuality,orientation:g.orientation,category:g.category,stats:JSON.stringify(g.stats),traits:g.traits.join(', '),flaws:g.flaws.join(', '),ideals:g.ideals.join(', '),bonds:g.bonds.join(', '),quirks:g.quirks.join(', '),abilities:g.abilities.join(', ')};try{await api('/api/characters',{method:'POST',body:JSON.stringify(payload)});await load();document.getElementById('msg').textContent='Generated character saved to Admin → Characters.';}catch(e){document.getElementById('msg').textContent='Save failed: '+e.message;}}
+async function generateCharacterPortrait(){
+ if(!generatedCharacter)return;
+ const button=document.getElementById('portraitButton'),status=document.getElementById('portraitStatus'),preview=document.getElementById('portraitPreview');
+ if(!button||!status||!preview)return;
+ if(button.disabled)return;
+ button.disabled=true;button.textContent='⏳ Generating portrait...';status.textContent='Connecting to free image generator...';
+ const g=generatedCharacter;
+ const prompt=[
+  'Create a polished original 2D anime fantasy character portrait, high quality detailed digital illustration, single character only, head and shoulders composition, expressive face, beautiful cinematic soft lighting, intricate clothing details, clean professional anime concept art.',
+  'Character name: '+g.name+'.',
+  'Species: '+(g.race||'Human')+'. Age: '+(g.age||'adult')+'.',
+  'Role: '+(g.archetype||g.role||'Wanderer')+'. Setting: '+(g.setting||'Fantasy')+'.',
+  'Personality: '+(g.personality||'mysterious and thoughtful')+'.',
+  'Character lore: '+String(g.bio||g.backstory||'').slice(0,420)+'.',
+  'Make the character visually distinctive. No text, no letters, no collage, no extra people.'
+ ].join(' ');
+ const url='https://image.pollinations.ai/prompt/'+encodeURIComponent(prompt)+'?width=768&height=768&seed='+hashSeed(g.seed||g.name);
+ status.textContent='Generating image. This can take 30–90 seconds...';
+ const image=new Image();image.crossOrigin='anonymous';
+ image.onload=()=>{
+   g.image=url;
+   preview.innerHTML='<img src="'+esc(url)+'" alt="Generated character portrait" style="width:min(260px,100%);aspect-ratio:1;object-fit:cover;border-radius:12px;border:1px solid #e8c27b88">';
+   preview.style.display='block';status.textContent='✓ Portrait generated. Save the character to keep this image URL.';
+   button.disabled=false;button.textContent='🔄 Generate Another Portrait';
+ };
+ image.onerror=()=>{
+   status.textContent='Image generation failed or free limit reached. Wait about 45 seconds and try again.';
+   button.disabled=false;button.textContent='↻ Retry Portrait';
+ };
+ image.src=url;
+}
+async function saveGeneratedCharacter(){if(!generatedCharacter)return;const g=generatedCharacter;document.querySelectorAll('#forgeResult [data-forge-field]').forEach(input=>{g[input.dataset.forgeField]=input.value.trim();});const payload={name:g.name,role:g.role,icon:g.icon,image:g.image||null,bio:g.bio,backstory:g.backstory,personality:g.personality,archetype:g.archetype,setting:g.setting,seed:g.seed,race:g.race,age:g.age,pronouns:g.pronouns,gender:g.gender,sexuality:g.sexuality,orientation:g.orientation,category:g.category,stats:JSON.stringify(g.stats),traits:g.traits.join(', '),flaws:g.flaws.join(', '),ideals:g.ideals.join(', '),bonds:g.bonds.join(', '),quirks:g.quirks.join(', '),abilities:g.abilities.join(', ')};try{await api('/api/characters',{method:'POST',body:JSON.stringify(payload)});await load();document.getElementById('msg').textContent='Generated character saved to Admin → Characters.';}catch(e){document.getElementById('msg').textContent='Save failed: '+e.message;}}
 function copyGeneratedCharacter(){if(generatedCharacter)navigator.clipboard.writeText(JSON.stringify(generatedCharacter,null,2)).then(()=>document.getElementById('msg').textContent='Character copied.').catch(()=>document.getElementById('msg').textContent='Clipboard unavailable.');}
 function downloadGeneratedCharacter(){if(generatedCharacter)downloadFile('dreamoria-character-'+generatedCharacter.seed+'.json',JSON.stringify(generatedCharacter,null,2),'application/json');}
 
