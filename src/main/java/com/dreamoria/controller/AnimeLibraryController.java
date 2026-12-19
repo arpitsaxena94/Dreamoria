@@ -19,6 +19,16 @@ public class AnimeLibraryController {
     private final RestClient jikan = RestClient.builder().baseUrl("https://api.tenrai.org/v1").defaultHeader("Accept", "application/json").build();
     public AnimeLibraryController(CharacterRepository characters) { this.characters = characters; }
 
+    @GetMapping("/series-search")
+    public JsonNode searchSeries(@RequestParam String q, @RequestParam(defaultValue = "1") int page) {
+        return jikan.get().uri(uri -> uri.path("/anime").queryParam("q", q.trim()).queryParam("page", Math.max(1, page)).queryParam("limit", 24).build()).retrieve().body(JsonNode.class);
+    }
+
+    @GetMapping("/series/{animeId}/characters")
+    public JsonNode charactersBySeries(@PathVariable long animeId) {
+        return jikan.get().uri("/anime/{id}/characters", animeId).retrieve().body(JsonNode.class);
+    }
+
     @GetMapping("/search")
     public JsonNode search(@RequestParam(defaultValue = "") String q, @RequestParam(defaultValue = "1") int page) {
         if (q.isBlank()) return top(page);
