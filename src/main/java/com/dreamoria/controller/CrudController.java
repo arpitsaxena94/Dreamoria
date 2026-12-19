@@ -163,6 +163,8 @@ public class CrudController {
                     o.setStats(x.getStats()); o.setTraits(x.getTraits()); o.setFlaws(x.getFlaws());
                     o.setIdeals(x.getIdeals()); o.setBonds(x.getBonds()); o.setQuirks(x.getQuirks());
                     o.setAbilities(x.getAbilities()); o.setBackstory(x.getBackstory());
+                    o.setVisualProfile(x.getVisualProfile());
+                    o.setProgression(x.getProgression());
                     return ResponseEntity.ok(chars.save(o));
                 })
                 .orElseGet(() ->
