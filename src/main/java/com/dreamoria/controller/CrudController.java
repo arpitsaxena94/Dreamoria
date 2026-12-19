@@ -149,6 +149,8 @@ public class CrudController {
                     o.setPersonality(x.getPersonality());
                     o.setWorldId(x.getWorldId());
                     o.setArchetype(x.getArchetype()); o.setSetting(x.getSetting()); o.setSeed(x.getSeed());
+                    o.setImage(x.getImage()); o.setExternalSource(x.getExternalSource());
+                    o.setExternalId(x.getExternalId()); o.setSourceUrl(x.getSourceUrl());
                     o.setStats(x.getStats()); o.setTraits(x.getTraits()); o.setFlaws(x.getFlaws());
                     o.setIdeals(x.getIdeals()); o.setBonds(x.getBonds()); o.setQuirks(x.getQuirks());
                     o.setAbilities(x.getAbilities()); o.setBackstory(x.getBackstory());
