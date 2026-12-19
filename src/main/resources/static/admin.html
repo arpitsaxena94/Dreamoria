@@ -307,33 +307,43 @@ function generateCharacter(){
 async function generateCharacterPortrait(){
  if(!generatedCharacter)return;
  const button=document.getElementById('portraitButton'),status=document.getElementById('portraitStatus'),preview=document.getElementById('portraitPreview');
- if(!button||!status||!preview)return;
- if(button.disabled)return;
- button.disabled=true;button.textContent='⏳ Generating portrait...';status.textContent='Connecting to free image generator...';
+ if(!button||!status||!preview||button.disabled)return;
+ button.disabled=true;button.textContent='⏳ Joining image queue...';status.textContent='Submitting to AI Horde community image generators...';
  const g=generatedCharacter;
  const prompt=[
-  'Create a polished original 2D anime fantasy character portrait, high quality detailed digital illustration, single character only, head and shoulders composition, expressive face, beautiful cinematic soft lighting, intricate clothing details, clean professional anime concept art.',
-  'Character name: '+g.name+'.',
-  'Species: '+(g.race||'Human')+'. Age: '+(g.age||'adult')+'.',
+  'Original polished 2D anime fantasy character portrait, high quality detailed digital illustration, single character only, head and shoulders composition, expressive face, cinematic soft lighting, intricate clothing details, professional anime concept art.',
+  'Character name: '+g.name+'. Species: '+(g.race||'Human')+'. Age: '+(g.age||'adult')+'.',
   'Role: '+(g.archetype||g.role||'Wanderer')+'. Setting: '+(g.setting||'Fantasy')+'.',
   'Personality: '+(g.personality||'mysterious and thoughtful')+'.',
-  'Character lore: '+String(g.bio||g.backstory||'').slice(0,420)+'.',
-  'Make the character visually distinctive. No text, no letters, no collage, no extra people.'
+  'Lore: '+String(g.bio||g.backstory||'').slice(0,420)+'.',
+  'Distinctive design, coherent face and outfit. No text, no letters, no collage, no extra people.'
  ].join(' ');
- const url='https://image.pollinations.ai/prompt/'+encodeURIComponent(prompt)+'?width=768&height=768&seed='+hashSeed(g.seed||g.name);
- status.textContent='Generating image. This can take 30–90 seconds...';
- const image=new Image();
- image.onload=()=>{
-   g.image=url;
-   preview.innerHTML='<img src="'+esc(url)+'" alt="Generated character portrait" style="width:min(260px,100%);aspect-ratio:1;object-fit:cover;border-radius:12px;border:1px solid #e8c27b88">';
-   preview.style.display='block';status.textContent='✓ Portrait generated. Save the character to keep this image URL.';
-   button.disabled=false;button.textContent='🔄 Generate Another Portrait';
- };
- image.onerror=()=>{
-   status.textContent='Image generation failed or free limit reached. Wait about 45 seconds and try again.';
-   button.disabled=false;button.textContent='↻ Retry Portrait';
- };
- image.src=url;
+ try{
+  const submitted=await fetch('/api/portraits/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt})});
+  const job=await submitted.json().catch(()=>({}));
+  if(!submitted.ok||!job.id)throw new Error(job.error||'Image service did not accept the request.');
+  button.textContent='⏳ Waiting for artist worker...';
+  status.textContent='Request queued. Free volunteer workers may take a few minutes; keep this page open.';
+  const started=Date.now();
+  while(Date.now()-started<12*60*1000){
+   await new Promise(resolve=>setTimeout(resolve,5000));
+   const response=await fetch('/api/portraits/status/'+encodeURIComponent(job.id));
+   const result=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(result.error||'Portrait generation failed.');
+   if(result.done&&result.image){
+    g.image=result.image+'?v='+Date.now();
+    preview.innerHTML='<img src="'+esc(g.image)+'" alt="Generated character portrait" style="width:min(260px,100%);aspect-ratio:1;object-fit:cover;border-radius:12px;border:1px solid #e8c27b88">';
+    preview.style.display='block';status.textContent='✓ Portrait generated and saved locally on this Dreamoria server. Save the character to link it.';
+    button.disabled=false;button.textContent='🔄 Generate Another Portrait';return;
+   }
+   const wait=Number(result.wait||0),queue=Number(result.queuePosition||0);
+   status.textContent='AI Horde queue working...'+(queue>0?' Queue position: '+queue+'.':'')+(wait>0?' Estimated wait: '+Math.ceil(wait/60)+' min.':'');
+  }
+  throw new Error('The community queue is taking too long. Try again later.');
+ }catch(error){
+  status.textContent='⚠ '+(error.message||'Portrait generation failed.');
+  button.disabled=false;button.textContent='↻ Retry Portrait';
+ }
 }
 async function saveGeneratedCharacter(){if(!generatedCharacter)return;const g=generatedCharacter;document.querySelectorAll('#forgeResult [data-forge-field]').forEach(input=>{g[input.dataset.forgeField]=input.value.trim();});const payload={name:g.name,role:g.role,icon:g.icon,image:g.image||null,bio:g.bio,backstory:g.backstory,personality:g.personality,archetype:g.archetype,setting:g.setting,seed:g.seed,race:g.race,age:g.age,pronouns:g.pronouns,gender:g.gender,sexuality:g.sexuality,orientation:g.orientation,category:g.category,stats:JSON.stringify(g.stats),traits:g.traits.join(', '),flaws:g.flaws.join(', '),ideals:g.ideals.join(', '),bonds:g.bonds.join(', '),quirks:g.quirks.join(', '),abilities:g.abilities.join(', ')};try{await api('/api/characters',{method:'POST',body:JSON.stringify(payload)});await load();document.getElementById('msg').textContent='Generated character saved to Admin → Characters.';}catch(e){document.getElementById('msg').textContent='Save failed: '+e.message;}}
 function copyGeneratedCharacter(){if(generatedCharacter)navigator.clipboard.writeText(JSON.stringify(generatedCharacter,null,2)).then(()=>document.getElementById('msg').textContent='Character copied.').catch(()=>document.getElementById('msg').textContent='Clipboard unavailable.');}
