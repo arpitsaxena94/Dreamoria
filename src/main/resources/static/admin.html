@@ -51,7 +51,8 @@
 <div class="bar"><h2 id="title">Worlds</h2><div><input id="q" placeholder="Search..." oninput="render()"> <button class="btn gold" onclick="openForm()">＋ Add New</button></div></div>
 <section id="animeLibrary" class="forge anime-library">
  <div class="bar"><div><h3 style="margin:0;color:#f4d28b">🎌 Anime Character Library</h3><small style="color:#c9b8ff">Search, preview and import anime characters into Dreamoria · Jikan / MyAnimeList data</small></div><button class="btn" onclick="loadAnimeTop()">⭐ Top Characters</button></div>
- <div class="bar"><input id="animeQuery" placeholder="Search anime character..." onkeydown="if(event.key==='Enter')searchAnime()"><button class="btn gold" onclick="searchAnime()">Search</button></div>
+ <div class="bar"><select id="animeSearchMode" onchange="switchAnimeSearchMode()"><option value="characters">Search Characters</option><option value="series">Search Anime Series</option></select><input id="animeQuery" placeholder="Search anime character..." onkeydown="if(event.key==='Enter')searchAnime()"><button class="btn gold" onclick="searchAnime()">Search</button></div>
+ <div id="animeBack" style="display:none;margin:0 0 12px"><button class="btn" onclick="backToAnimeSeries()">Back to series</button> <span id="selectedAnimeTitle" style="color:#f4d28b"></span></div>
  <div id="animeMessage" class="msg" role="status">Browse popular characters or search by name.</div>
  <div id="animeCards" class="char-grid"></div>
  <div class="right" style="justify-content:center"><button class="btn" id="animePrev" onclick="changeAnimePage(-1)">← Previous</button><span id="animePageLabel" style="align-self:center;color:#c9b8ff">Page 1</span><button class="btn" id="animeNext" onclick="changeAnimePage(1)">Next →</button></div>
@@ -89,7 +90,7 @@
 const C = {
   worlds: { url:'/api/worlds', fields:[['name','World name'],['description','Description','area'],['theme','Theme'],['icon','Icon']], cols:['id','name','theme','icon'] },
   locations: { url:'/api/locations', fields:[['name','Location name'],['description','Description','area'],['icon','Icon'],['mood','Mood'],['worldId','World ID','number']], cols:['id','name','icon','mood','worldId'] },
-  characters: { url:'/api/characters', fields:[['name','Character name'],['role','Role'],['icon','Icon'],['bio','Biography','area'],['personality','Personality','area'],['worldId','World ID','number']], cols:['id','name','role','icon','personality','worldId'] },
+  characters: { url:'/api/characters', fields:[['name','Character name'],['role','Role'],['icon','Icon'],['race','Race / Species'],['gender','Gender'],['sexuality','Sexuality'],['orientation','Orientation'],['category','Custom Category (type your own)'],['bio','Short Biography','area'],['personality','Personality','area'],['backstory','Detailed Backstory','area'],['worldId','World ID','number']], cols:['id','name','role','icon','race','gender','sexuality','orientation','category','personality','worldId'] },
   dreamers: { url:'/api/dreamers', fields:[['name','Display name'],['username','Username']], cols:['id','name','username','createdAt'] }
 };
 let type='worlds', data=[], forgeData=[], editing=null, characterView='cards';
