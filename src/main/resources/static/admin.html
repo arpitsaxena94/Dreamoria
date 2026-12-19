@@ -29,7 +29,7 @@
 .char-stat strong{display:block;color:#f4d28b;font-size:21px}
 .char-stat span{font-size:11px;color:#c9b8ff}
 .forge{display:none;background:#1d1a35;border:1px solid #e8c27b66;border-radius:14px;padding:16px;margin:0 0 18px}
-.forge.show{display:block}.forge-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.forge.show{display:block}.anime-library.show{display:block}.forge-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
 .forge label{display:block;font-size:12px;color:#c9b8ff;margin:0 0 5px}.forge input,.forge select{width:100%;padding:10px;border-radius:8px;background:#17152d;border:1px solid #ffffff33;color:white}
 .forge-result{margin-top:14px;padding:15px;border-radius:12px;background:#292543;display:none}.forge-result.show{display:block}
 .stat-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:12px 0}.stat-pill{background:#17152d;padding:10px;border-radius:8px;text-align:center}.stat-pill b{display:block;color:#f4d28b;font-size:20px}.forge-section{margin-top:10px;color:#d8d1e7;line-height:1.5}
@@ -44,10 +44,18 @@
 <button class="active" data-type="worlds" onclick="choose('worlds',this)">🌌 Worlds</button>
 <button data-type="locations" onclick="choose('locations',this)">📍 Locations</button>
 <button data-type="characters" onclick="choose('characters',this)">🧚 Characters</button>
+<button id="animeTab" onclick="showAnimeLibrary(this)">🎌 Anime Library</button>
 <button data-type="dreamers" onclick="choose('dreamers',this)">👤 Dreamers</button>
 </div>
 <div class="panel">
 <div class="bar"><h2 id="title">Worlds</h2><div><input id="q" placeholder="Search..." oninput="render()"> <button class="btn gold" onclick="openForm()">＋ Add New</button></div></div>
+<section id="animeLibrary" class="forge anime-library">
+ <div class="bar"><div><h3 style="margin:0;color:#f4d28b">🎌 Anime Character Library</h3><small style="color:#c9b8ff">Search, preview and import anime characters into Dreamoria · Jikan / MyAnimeList data</small></div><button class="btn" onclick="loadAnimeTop()">⭐ Top Characters</button></div>
+ <div class="bar"><input id="animeQuery" placeholder="Search anime character..." onkeydown="if(event.key==='Enter')searchAnime()"><button class="btn gold" onclick="searchAnime()">Search</button></div>
+ <div id="animeMessage" class="msg" role="status">Browse popular characters or search by name.</div>
+ <div id="animeCards" class="char-grid"></div>
+ <div class="right" style="justify-content:center"><button class="btn" id="animePrev" onclick="changeAnimePage(-1)">← Previous</button><span id="animePageLabel" style="align-self:center;color:#c9b8ff">Page 1</span><button class="btn" id="animeNext" onclick="changeAnimePage(1)">Next →</button></div>
+</section>
 <section id="forgePanel" class="forge">
  <div class="bar"><div><h3 style="margin:0;color:#f4d28b">✦ Character Forge</h3><small style="color:#c9b8ff">Seed-based character generator · Generated characters save to this Characters list</small></div><button class="btn" type="button" onclick="newForgeSeed()">🎲 Random Seed</button></div>
  <div class="forge-grid">
@@ -85,6 +93,7 @@ const C = {
   dreamers: { url:'/api/dreamers', fields:[['name','Display name'],['username','Username']], cols:['id','name','username','createdAt'] }
 };
 let type='worlds', data=[], forgeData=[], editing=null, characterView='cards';
+let animePage=1, animeMode='top', animeLastQuery='';
 
 async function api(url, options={}) {
   const response=await fetch(url,{...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});
@@ -94,9 +103,49 @@ async function api(url, options={}) {
 }
 function choose(nextType,button){
   if(!C[nextType])return;type=nextType;
+  document.getElementById('animeLibrary').classList.remove('show');
+  document.getElementById('animeTab').classList.remove('active');
   document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b===button));
   document.getElementById('title').textContent=nextType[0].toUpperCase()+nextType.slice(1);
   document.getElementById('q').value='';load();
+}
+function showAnimeLibrary(button){
+  type='characters';
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));
+  button.classList.add('active');
+  document.getElementById('title').textContent='Anime Character Library';
+  document.getElementById('forgePanel').classList.remove('show');
+  document.getElementById('charTools').classList.remove('show');
+  document.getElementById('charStats').style.display='none';
+  document.getElementById('characterCards').style.display='none';
+  document.querySelector('.table').style.display='none';
+  document.getElementById('animeLibrary').classList.add('show');
+  if(!document.getElementById('animeCards').dataset.loaded)loadAnimeTop();
+}
+async function fetchAnimePage(){
+  const endpoint=animeMode==='search'?'/api/anime-library/search?q='+encodeURIComponent(animeLastQuery)+'&page='+animePage:'/api/anime-library/top?page='+animePage;
+  const msg=document.getElementById('animeMessage'), grid=document.getElementById('animeCards');
+  msg.textContent='Fetching anime characters...'; grid.innerHTML='';
+  try{
+    const result=await api(endpoint), rows=Array.isArray(result?.data)?result.data:[];
+    grid.dataset.loaded='1';
+    grid.innerHTML=rows.length?rows.map(ch=>{
+      const id=Number(ch.mal_id||0), image=ch.images?.jpg?.image_url||'', about=(ch.about||'').slice(0,220);
+      return `<article class="char-card"><div class="char-top"><div class="char-avatar">${image?`<img src="${esc(image)}" alt="">`:'🎌'}</div><div><div class="char-name">${esc(ch.name||'Unknown')}</div><div class="char-role">Favorites: ${Number(ch.favorites||0).toLocaleString()}</div></div></div><div class="char-body"><div class="char-desc">${esc(about||'No biography available.')}</div><div class="char-meta">MyAnimeList ID: ${id}</div><a href="${esc(ch.url||'#')}" target="_blank" rel="noopener" style="color:#f4d28b">View source ↗</a></div><div class="char-actions"><button class="btn gold" onclick="importAnimeCharacter(${id},this)">＋ Import to Dreamoria</button></div></article>`;
+    }).join(''):'<div class="empty">No characters found. Try another search.</div>';
+    msg.textContent=`Loaded ${rows.length} character(s). Images and character data are supplied by Jikan / MyAnimeList.`;
+    document.getElementById('animePageLabel').textContent='Page '+animePage;
+    document.getElementById('animePrev').disabled=animePage<=1;
+    document.getElementById('animeNext').disabled=rows.length<24;
+  }catch(err){msg.textContent='Anime library error: '+err.message+'. Please wait and retry if the provider is busy.';}
+}
+function loadAnimeTop(){animeMode='top';animeLastQuery='';animePage=1;fetchAnimePage();}
+function searchAnime(){const q=document.getElementById('animeQuery').value.trim();if(!q){loadAnimeTop();return;}animeMode='search';animeLastQuery=q;animePage=1;fetchAnimePage();}
+function changeAnimePage(delta){animePage=Math.max(1,animePage+delta);fetchAnimePage();}
+async function importAnimeCharacter(id,button){
+  if(!id)return;button.disabled=true;button.textContent='Importing...';
+  try{await api('/api/anime-library/import/'+id,{method:'POST'});button.textContent='✓ Imported';document.getElementById('animeMessage').textContent='Imported successfully. Open Characters to see this character.';}
+  catch(err){button.disabled=false;button.textContent='＋ Import to Dreamoria';document.getElementById('animeMessage').textContent=err.message.includes('409')?'This character is already in Dreamoria.':'Import failed: '+err.message;}
 }
 function esc(value){return String(value??'—').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
 function characterRows(){
