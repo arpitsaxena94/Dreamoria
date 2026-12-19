@@ -18,6 +18,10 @@ public class CharacterProfile {
     private String archetype;
     private String setting;
     private String seed;
+    private String image;
+    private String externalSource;
+    private String externalId;
+    private String sourceUrl;
 
     @Column(columnDefinition = "TEXT")
     private String bio;
@@ -74,6 +78,14 @@ public class CharacterProfile {
 
     public String getSeed() { return seed; }
     public void setSeed(String seed) { this.seed = seed; }
+    public String getImage() { return image; }
+    public void setImage(String image) { this.image = image; }
+    public String getExternalSource() { return externalSource; }
+    public void setExternalSource(String externalSource) { this.externalSource = externalSource; }
+    public String getExternalId() { return externalId; }
+    public void setExternalId(String externalId) { this.externalId = externalId; }
+    public String getSourceUrl() { return sourceUrl; }
+    public void setSourceUrl(String sourceUrl) { this.sourceUrl = sourceUrl; }
 
     public String getBio() { return bio; }
     public void setBio(String bio) { this.bio = bio; }
