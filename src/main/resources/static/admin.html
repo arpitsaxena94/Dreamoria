@@ -140,7 +140,7 @@ async function fetchAnimePage(){
     document.getElementById('animeNext').disabled=rows.length<24;
   }catch(err){msg.textContent='Anime library error: '+err.message+'. Please wait and retry if the provider is busy.';}
 }
-function loadAnimeTop(){animeMode='top';animeLastQuery='';animePage=1;fetchAnimePage();}
+function loadAnimeTop(){document.getElementById('animeSearchMode').value='characters';document.getElementById('animePrev').style.display='';document.getElementById('animeNext').style.display='';animeMode='top';animeLastQuery='';animePage=1;fetchAnimePage();}
 function searchAnime(){const q=document.getElementById('animeQuery').value.trim();if(!q){loadAnimeTop();return;}animeMode='search';animeLastQuery=q;animePage=1;fetchAnimePage();}
 function changeAnimePage(delta){animePage=Math.max(1,animePage+delta);fetchAnimePage();}
 async function importAnimeCharacter(id,button){
