@@ -24,13 +24,13 @@ button.secondary{background:#40385e;color:white}
  <p class="sub">Character & World Studio<br>Choose how this phone connects to your Dreamoria server.</p>
  <h2>🏠 Local Wi-Fi server</h2>
  <label for="localUrl">PC server address (same Wi-Fi network)</label>
- <input id="localUrl" inputmode="url" placeholder="http://192.168.1.100:8080">
+ <input id="localUrl" inputmode="url" placeholder="http://192.168.1.58:8080">
  <button onclick="connect('local')">Connect to Local Dreamoria</button>
  <h2>☁ Online server</h2>
  <label for="onlineUrl">Published backend URL</label>
- <input id="onlineUrl" inputmode="url" placeholder="https://your-dreamoria-server.example.com">
+ <input id="onlineUrl" inputmode="url" value="https://dreamoria.onrender.com" placeholder="https://dreamoria.onrender.com">
  <button class="secondary" onclick="connect('online')">Connect Online</button>
- <p class="note">Your characters and worlds remain in the MySQL database belonging to the selected server. Local and online servers have separate databases unless you configure them to use the same database. This app does not erase or reset either database.</p>
+ <p class="note">Local mode uses your PC MySQL database. Online mode uses the deployed Neon PostgreSQL database. These databases are separate; data does not automatically sync between them. This app does not erase or reset either database.</p>
  <div id="status" class="status" role="status"></div>
 </main>
 <script>
@@ -38,7 +38,7 @@ const localInput=document.getElementById('localUrl');
 const onlineInput=document.getElementById('onlineUrl');
 const statusBox=document.getElementById('status');
 localInput.value=localStorage.getItem('dreamoria.localUrl')||'';
-onlineInput.value=localStorage.getItem('dreamoria.onlineUrl')||'';
+onlineInput.value=localStorage.getItem('dreamoria.onlineUrl')||onlineInput.value||'https://dreamoria.onrender.com';
 function normalize(value){
  const raw=value.trim();
  if(!raw)throw new Error('Please enter the server URL first.');
