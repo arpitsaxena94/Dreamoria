@@ -5,7 +5,16 @@ Set-Location $Root
 Write-Host "=== DREAMORIA ANDROID APK BUILDER ===" -ForegroundColor Cyan
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) { throw "Node.js is required. Install Node.js 20 LTS or newer, then reopen PowerShell." }
 if (-not (Get-Command npm -ErrorAction SilentlyContinue)) { throw "npm was not found. Reinstall Node.js with npm and reopen PowerShell." }
-if (-not $env:ANDROID_HOME -and -not $env:ANDROID_SDK_ROOT) { throw "Android SDK not found. Install Android Studio + Android SDK, then set ANDROID_HOME (or ANDROID_SDK_ROOT)." }
+if (-not $env:ANDROID_HOME -and -not $env:ANDROID_SDK_ROOT) {
+  $DefaultSdk = Join-Path $env:LOCALAPPDATA "Android\Sdk"
+  if (Test-Path (Join-Path $DefaultSdk "platform-tools")) {
+    $env:ANDROID_HOME = $DefaultSdk
+    $env:ANDROID_SDK_ROOT = $DefaultSdk
+    Write-Host "Android SDK detected: $DefaultSdk" -ForegroundColor Green
+  } else {
+    throw "Android SDK not found. Install Android Studio + Android SDK, then set ANDROID_HOME (or ANDROID_SDK_ROOT)."
+  }
+}
 
 npm install
 if (-not (Test-Path ".\android\settings.gradle") -and -not (Test-Path ".\android\settings.gradle.kts")) {
@@ -17,7 +26,8 @@ $Manifest = Join-Path $Root "android\app\src\main\AndroidManifest.xml"
 if (-not (Test-Path $Manifest)) { throw "Android manifest was not generated: $Manifest" }
 $Xml = Get-Content $Manifest -Raw
 if ($Xml -notmatch 'android.permission.INTERNET') {
-  $Xml = $Xml -replace '(<manifest[^>]*>)', '$1' + [Environment]::NewLine + '    <uses-permission android:name="android.permission.INTERNET" />'
+  $Permission = '    <uses-permission android:name="android.permission.INTERNET" />'
+  $Xml = [regex]::Replace($Xml, '(<manifest\b[^>]*>)', ('$1' + [Environment]::NewLine + $Permission), 1)
 }
 if ($Xml -notmatch 'usesCleartextTraffic=') {
   $Xml = $Xml -replace '<application', '<application android:usesCleartextTraffic="true"'
