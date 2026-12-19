@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dreamoria World Manager</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#17152d;color:#fff9ef;font:15px Arial,sans-serif}.head{padding:18px 4%;background:#25213f;color:#f4d28b;font:bold 24px Georgia}.wrap{max-width:1320px;margin:auto;padding:25px 16px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}.tabs button,.btn{padding:11px 15px;border:0;border-radius:9px;background:#40385e;color:white;cursor:pointer;font-weight:bold}.tabs button:hover,.btn:hover{filter:brightness(1.15)}.tabs .active,.gold{background:#e8c27b!important;color:#302342!important}.panel{background:#25213f;padding:18px;border-radius:16px;border:1px solid #ffffff20;min-height:180px}.bar{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:15px}.bar input{padding:11px;border-radius:8px;background:#17152d;border:1px solid #ffffff33;color:white}.table{overflow:auto}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:12px;border-bottom:1px solid #ffffff1c;font-size:13px}th{color:#f4d28b;text-transform:uppercase}.edit{background:#514875!important}.del{background:#6b3545!important}.modal{display:none;position:fixed;inset:0;background:#000b;place-items:center;padding:15px;z-index:5}.modal.show{display:grid}.box{background:#292543;padding:22px;border-radius:16px;width:min(500px,100%);max-height:90vh;overflow:auto}.field{margin:12px 0}.field label{display:block;color:#c9b8ff;font-size:12px;margin-bottom:5px}.field input,.field textarea{width:100%;padding:11px;background:#17152d;color:white;border:1px solid #ffffff33;border-radius:8px}.field textarea{min-height:70px}.right{display:flex;justify-content:flex-end;gap:8px;margin-top:15px}.msg{color:#f4d28b;margin-top:10px;overflow-wrap:anywhere}.empty{padding:20px;text-align:center;color:#c8bfdc}
+
+/* Character studio */
+.char-tools{display:none;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 16px}
+.char-tools.show{display:flex}
+.char-tools input,.char-tools select{padding:10px;border-radius:8px;background:#17152d;border:1px solid #ffffff33;color:#fff}
+.char-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(245px,1fr));gap:14px}
+.char-card{background:#1d1a35;border:1px solid #ffffff20;border-radius:14px;overflow:hidden;display:flex;flex-direction:column;min-height:230px}
+.char-top{display:flex;gap:12px;align-items:center;padding:15px;background:linear-gradient(135deg,#373052,#25213f)}
+.char-avatar{width:58px;height:58px;border-radius:14px;display:grid;place-items:center;background:#514875;font-size:30px;flex-shrink:0;overflow:hidden}
+.char-avatar img{width:100%;height:100%;object-fit:cover}
+.char-name{font:bold 17px Georgia;color:#f4d28b;overflow-wrap:anywhere}
+.char-role{font-size:12px;color:#c9b8ff;margin-top:4px}
+.char-body{padding:14px;display:grid;gap:8px;flex:1}
+.char-desc{font-size:13px;color:#d8d1e7;line-height:1.45;overflow-wrap:anywhere}
+.char-meta{font-size:11px;color:#a99cbd}
+.char-actions{display:flex;gap:7px;flex-wrap:wrap;padding:0 14px 14px}
+.char-actions .btn{padding:8px 10px;font-size:12px}
+.view-switch{display:flex;gap:6px}
+.view-switch button.active{background:#e8c27b;color:#302342}
+.char-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.char-stat{background:#1d1a35;border:1px solid #ffffff20;border-radius:10px;padding:12px}
+.char-stat strong{display:block;color:#f4d28b;font-size:21px}
+.char-stat span{font-size:11px;color:#c9b8ff}
+.forge{display:none;background:#1d1a35;border:1px solid #e8c27b66;border-radius:14px;padding:16px;margin:0 0 18px}
+.forge.show{display:block}.forge-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.forge label{display:block;font-size:12px;color:#c9b8ff;margin:0 0 5px}.forge input,.forge select{width:100%;padding:10px;border-radius:8px;background:#17152d;border:1px solid #ffffff33;color:white}
+.forge-result{margin-top:14px;padding:15px;border-radius:12px;background:#292543;display:none}.forge-result.show{display:block}
+.stat-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:12px 0}.stat-pill{background:#17152d;padding:10px;border-radius:8px;text-align:center}.stat-pill b{display:block;color:#f4d28b;font-size:20px}.forge-section{margin-top:10px;color:#d8d1e7;line-height:1.5}
+@media(max-width:600px){.stat-grid{grid-template-columns:repeat(3,1fr)}.char-stats{grid-template-columns:1fr 1fr}.bar input{max-width:150px}}
+</style>
+</head>
+<body>
+<div class="head">DREAMORIA ✦ WORLD MANAGER</div>
+<div class="wrap">
+<h1>CRUD Dashboard</h1><p>Manage Worlds, Locations, Characters and Dreamers.</p>
+<div class="tabs">
+<button class="active" data-type="worlds" onclick="choose('worlds',this)">🌌 Worlds</button>
+<button data-type="locations" onclick="choose('locations',this)">📍 Locations</button>
+<button data-type="characters" onclick="choose('characters',this)">🧚 Characters</button>
+<button data-type="dreamers" onclick="choose('dreamers',this)">👤 Dreamers</button>
+</div>
+<div class="panel">
+<div class="bar"><h2 id="title">Worlds</h2><div><input id="q" placeholder="Search..." oninput="render()"> <button class="btn gold" onclick="openForm()">＋ Add New</button></div></div>
+<section id="forgePanel" class="forge">
+ <div class="bar"><div><h3 style="margin:0;color:#f4d28b">✦ Character Forge</h3><small style="color:#c9b8ff">Seed-based character generator · Generated characters save to this Characters list</small></div><button class="btn" type="button" onclick="newForgeSeed()">🎲 Random Seed</button></div>
+ <div class="forge-grid">
+  <div><label for="forgeSeed">Seed</label><input id="forgeSeed" value="DREAMORIA-001"></div>
+  <div><label for="forgeSetting">Setting</label><select id="forgeSetting"><option>Fantasy</option><option>Sci-Fi</option><option>Modern</option><option>Historic</option></select></div>
+  <div><label for="forgeArchetype">Archetype</label><select id="forgeArchetype"><option>Wanderer</option><option>Guardian</option><option>Scholar</option><option>Rogue</option><option>Healer</option><option>Ruler</option><option>Inventor</option><option>Seeker</option><option>Outcast</option><option>Trickster</option></select></div>
+ </div>
+ <div class="right" style="justify-content:flex-start"><button class="btn gold" type="button" onclick="generateCharacter()">✨ Generate Character</button></div>
+ <div id="forgeResult" class="forge-result"></div>
+</section>
+<div id="charStats" class="char-stats" style="display:none">
+ <div class="char-stat"><strong id="statTotal">0</strong><span>Total characters</span></div>
+ <div class="char-stat"><strong id="statRoles">0</strong><span>Distinct roles</span></div>
+ <div class="char-stat"><strong id="statWorlds">0</strong><span>Worlds used</span></div>
+</div>
+<div id="charTools" class="char-tools">
+ <select id="roleFilter" onchange="render()"><option value="">All roles</option></select>
+ <select id="sortChars" onchange="render()"><option value="name">Name A–Z</option><option value="newest">Newest first</option><option value="role">Role</option></select>
+ <div class="view-switch"><button class="btn active" id="cardsBtn" onclick="setCharacterView('cards')">▦ Cards</button><button class="btn" id="tableBtn" onclick="setCharacterView('table')">☷ Table</button></div>
+ <button class="btn" onclick="exportCharacters('json')">Export JSON</button>
+ <button class="btn" onclick="exportCharacters('csv')">Export CSV</button>
+</div>
+<div id="characterCards" class="char-grid" style="display:none"></div>
+
+<div class="table"><table><thead id="headrow"></thead><tbody id="body"><tr><td class="empty">Loading...</td></tr></tbody></table></div>
+<div class="msg" id="msg" role="status"></div>
+</div></div>
+<div class="modal" id="modal"><form class="box" id="recordForm" onsubmit="save(event)"><h2 id="formtitle">Add record</h2><div id="fields"></div><div class="right"><button type="button" class="btn" onclick="closeForm()">Cancel</button><button type="submit" class="btn gold">Save</button></div></form></div>
+<script>
+'use strict';
+const C = {
+  worlds: { url:'/api/worlds', fields:[['name','World name'],['description','Description','area'],['theme','Theme'],['icon','Icon']], cols:['id','name','theme','icon'] },
+  locations: { url:'/api/locations', fields:[['name','Location name'],['description','Description','area'],['icon','Icon'],['mood','Mood'],['worldId','World ID','number']], cols:['id','name','icon','mood','worldId'] },
+  characters: { url:'/api/characters', fields:[['name','Character name'],['role','Role'],['icon','Icon'],['bio','Biography','area'],['personality','Personality','area'],['worldId','World ID','number']], cols:['id','name','role','icon','personality','worldId'] },
+  dreamers: { url:'/api/dreamers', fields:[['name','Display name'],['username','Username']], cols:['id','name','username','createdAt'] }
+};
+let type='worlds', data=[], forgeData=[], editing=null, characterView='cards';
+
+async function api(url, options={}) {
+  const response=await fetch(url,{...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});
+  if(!response.ok){const detail=await response.text();throw new Error(detail||`HTTP ${response.status}`);}
+  if(response.status===204)return null;
+  const text=await response.text();return text?JSON.parse(text):null;
+}
+function choose(nextType,button){
+  if(!C[nextType])return;type=nextType;
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b===button));
+  document.getElementById('title').textContent=nextType[0].toUpperCase()+nextType.slice(1);
+  document.getElementById('q').value='';load();
+}
+function esc(value){return String(value??'—').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
+function characterRows(){
+  const normal=data.map(row=>({...row,_source:'Dreamoria'}));
+  const generated=forgeData.map(row=>({
+    ...row,
+    role:row.role||row.archetype||'Generated',
+    icon:row.icon||'✨',
+    personality:row.personality||(Array.isArray(row.traits)?row.traits.join(', '):row.traits)||'',
+    bio:row.bio||row.backstory||'',
+    _source:'Character Forge',
+    _forge:true
+  }));
+  return normal.concat(generated);
+}
+async function load(){
+  document.getElementById('msg').textContent='Loading...';
+  try{
+    data=await api(C[type].url);if(!Array.isArray(data))data=[];
+    forgeData=[];
+    if(type==='characters'){
+      // Optional: Character Forge endpoint is merged when the backend provides it.
+      try{const result=await api('/api/character-forge');if(Array.isArray(result))forgeData=result;}
+      catch(e){console.info('Character Forge endpoint not enabled in this build:',e.message);}
+    }
+    render();
+    const count=type==='characters'?characterRows().length:data.length;
+    document.getElementById('msg').textContent=`Loaded ${count} record(s).`;
+  }catch(error){
+    data=[];forgeData=[];render();
+    document.getElementById('msg').textContent=`API error: ${error.message}. Check Spring Boot and ${C[type].url}.`;
+  }
+}
+function render(){
+  const isChars=type==='characters';
+  document.getElementById('charTools').classList.toggle('show',isChars);
+  document.getElementById('forgePanel').classList.toggle('show',isChars);
+  document.getElementById('charStats').style.display=isChars?'grid':'none';
+  document.getElementById('characterCards').style.display=isChars&&characterView==='cards'?'grid':'none';
+  document.querySelector('.table').style.display=isChars&&characterView==='cards'?'none':'block';
+  if(!isChars){renderStandard();return;}
+  const all=characterRows();
+  const query=document.getElementById('q').value.trim().toLowerCase();
+  const roleSelect=document.getElementById('roleFilter');
+  const currentRole=roleSelect.value;
+  const roles=[...new Set(all.map(x=>x.role).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b)));
+  if(roleSelect.dataset.roles!==roles.join('|')){
+    roleSelect.innerHTML='<option value="">All roles</option>'+roles.map(r=>`<option value="${esc(r)}">${esc(r)}</option>`).join('');
+    roleSelect.value=roles.includes(currentRole)?currentRole:'';
+    roleSelect.dataset.roles=roles.join('|');
+  }
+  document.getElementById('statTotal').textContent=all.length;
+  document.getElementById('statRoles').textContent=roles.length;
+  document.getElementById('statWorlds').textContent=new Set(all.map(x=>x.worldId).filter(x=>x!=null)).size;
+  let rows=all.filter(row=>JSON.stringify(row).toLowerCase().includes(query));
+  if(roleSelect.value)rows=rows.filter(row=>String(row.role||'')===roleSelect.value);
+  const sort=document.getElementById('sortChars').value;
+  rows.sort((a,b)=>sort==='role'?String(a.role||'').localeCompare(String(b.role||'')):sort==='newest'?Number(b.id||0)-Number(a.id||0):String(a.name||'').localeCompare(String(b.name||'')));
+  if(characterView==='cards'){
+    document.getElementById('characterCards').innerHTML=rows.length?rows.map(row=>{
+      const avatar=row.image?`<img src="${esc(row.image)}" alt="">`:esc(row.icon||'🧚');
+      return `<article class="char-card"><div class="char-top"><div class="char-avatar">${avatar}</div><div><div class="char-name">${esc(row.name)}</div><div class="char-role">${esc(row.role||'Character')} · ${esc(row._source)}</div></div></div><div class="char-body"><div class="char-desc">${esc(row.bio||row.backstory||'No biography added yet.')}</div><div class="char-meta">World ID: ${esc(row.worldId??'—')}</div><div class="char-desc"><b>Personality:</b> ${esc(row.personality||'Not specified')}</div>${row.stats?`<div class="char-desc"><b>Stats:</b> ${esc(row.stats)}</div>`:''}${row.backstory?`<div class="char-desc"><b>Backstory:</b> ${esc(row.backstory)}</div>`:''}${row.seed?`<div class="char-meta">Seed: ${esc(row.seed)} · ${esc(row.setting||'')} · ${esc(row.archetype||'')}</div>`:''}</div><div class="char-actions">${row._forge?`<button class="btn del" onclick="deleteForge(${Number(row.id)})">Delete</button>`:`<button class="btn edit" onclick="editRecord(${Number(row.id)})">Edit</button><button class="btn" onclick="duplicateCharacter(${Number(row.id)})">Duplicate</button><button class="btn del" onclick="deleteRecord(${Number(row.id)})">Delete</button>`}</div></article>`;
+    }).join(''):'<div class="empty">No characters found. Add a character or change your filters.</div>';
+  }else{
+    const cols=['id','name','role','icon','personality','worldId','_source'];
+    document.getElementById('headrow').innerHTML='<tr>'+cols.map(k=>`<th>${esc(k==='_source'?'source':k)}</th>`).join('')+'<th>Actions</th></tr>';
+    document.getElementById('body').innerHTML=rows.length?rows.map(row=>`<tr>${cols.map(k=>`<td>${esc(k==='_source'?row[k]:row[k])}</td>`).join('')}<td>${row._forge?`<button class="btn del" onclick="deleteForge(${Number(row.id)})">Delete</button>`:`<button class="btn edit" onclick="editRecord(${Number(row.id)})">Edit</button> <button class="btn" onclick="duplicateCharacter(${Number(row.id)})">Duplicate</button> <button class="btn del" onclick="deleteRecord(${Number(row.id)})">Delete</button>`}</td></tr>`).join(''):`<tr><td class="empty" colspan="8">No characters found.</td></tr>`;
+  }
+}
+function renderStandard(){
+  const config=C[type],query=document.getElementById('q').value.toLowerCase();
+  const filtered=data.filter(row=>JSON.stringify(row).toLowerCase().includes(query));
+  document.getElementById('headrow').innerHTML='<tr>'+config.cols.map(k=>`<th>${esc(k)}</th>`).join('')+'<th>Actions</th></tr>';
+  document.getElementById('body').innerHTML=filtered.length?filtered.map(row=>'<tr>'+config.cols.map(k=>`<td>${esc(row[k])}</td>`).join('')+`<td><button type="button" class="btn edit" onclick="editRecord(${Number(row.id)})">Edit</button> <button type="button" class="btn del" onclick="deleteRecord(${Number(row.id)})">Delete</button></td></tr>`).join(''):`<tr><td class="empty" colspan="${config.cols.length+1}">No records found.</td></tr>`;
+}
+function setCharacterView(view){characterView=view;document.getElementById('cardsBtn').classList.toggle('active',view==='cards');document.getElementById('tableBtn').classList.toggle('active',view==='table');render();}
+function openForm(row={}){
+  editing=row.id??null;document.getElementById('formtitle').textContent=editing?'Edit character':'Add character';
+  document.getElementById('fields').innerHTML=C[type].fields.map(([key,label,kind])=>{
+    const value=row[key]??'',required=['name','username'].includes(key)?'required':'';
+    if(kind==='area')return `<div class="field"><label for="f_${key}">${esc(label)}</label><textarea id="f_${key}" name="${key}" ${required}>${esc(value===''?'':value)}</textarea></div>`;
+    return `<div class="field"><label for="f_${key}">${esc(label)}</label><input id="f_${key}" name="${key}" type="${kind==='number'?'number':'text'}" value="${esc(value===''?'':value)}" ${required}></div>`;
+  }).join('');
+  document.getElementById('modal').classList.add('show');
+}
+function editRecord(id){const row=data.find(x=>Number(x.id)===Number(id));if(row)openForm(row);}
+function closeForm(){document.getElementById('modal').classList.remove('show');}
+async function save(event){
+  event.preventDefault();const payload=Object.fromEntries(new FormData(event.currentTarget).entries());
+  Object.keys(payload).forEach(k=>{if(payload[k]==='')delete payload[k];else if(['worldId'].includes(k))payload[k]=Number(payload[k]);});
+  try{await api(C[type].url+(editing!==null?`/${editing}`:''),{method:editing!==null?'PUT':'POST',body:JSON.stringify(payload)});closeForm();await load();}
+  catch(error){document.getElementById('msg').textContent=`Save failed: ${error.message}`;}
+}
+async function duplicateCharacter(id){
+  const row=data.find(x=>Number(x.id)===Number(id));if(!row)return;
+  const copy={name:`${row.name||'Character'} (Copy)`,role:row.role,icon:row.icon,bio:row.bio,personality:row.personality,worldId:row.worldId};
+  try{await api('/api/characters',{method:'POST',body:JSON.stringify(copy)});await load();document.getElementById('msg').textContent='Character duplicated successfully.';}
+  catch(error){document.getElementById('msg').textContent=`Duplicate failed: ${error.message}`;}
+}
+async function deleteRecord(id){
+  if(!confirm('Delete this record?'))return;
+  try{await api(`${C[type].url}/${id}`,{method:'DELETE'});await load();}
+  catch(error){document.getElementById('msg').textContent=`Delete failed: ${error.message}`;}
+}
+async function deleteForge(id){
+  if(!confirm('Delete this generated character?'))return;
+  try{await api(`/api/character-forge/${id}`,{method:'DELETE'});await load();}
+  catch(error){document.getElementById('msg').textContent=`Delete failed: ${error.message}`;}
+}
+function exportCharacters(format){
+  const rows=characterRows();
+  if(format==='json')downloadFile('dreamoria-characters.json',JSON.stringify(rows,null,2),'application/json');
+  else{
+    const keys=['id','name','role','icon','bio','personality','worldId','_source'];
+    const csv=[keys.join(','),...rows.map(r=>keys.map(k=>`"${String(r[k]??'').replace(/"/g,'""')}"`).join(','))].join('\r\n');
+    downloadFile('dreamoria-characters.csv',csv,'text/csv;charset=utf-8');
+  }
+}
+function downloadFile(name,content,type){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);}
+
+// Deterministic Character Forge. A seed always produces the same character.
+let generatedCharacter=null;
+function hashSeed(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+function seededRandom(seed){let a=hashSeed(seed)||1;return ()=>{a+=0x6D2B79F5;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};}
+function pick(rng,arr){return arr[Math.floor(rng()*arr.length)];}
+function newForgeSeed(){document.getElementById('forgeSeed').value='DR-'+Math.random().toString(36).slice(2,10).toUpperCase();generateCharacter();}
+function generateCharacter(){
+ const seed=document.getElementById('forgeSeed').value.trim()||'DREAMORIA-001',setting=document.getElementById('forgeSetting').value,archetype=document.getElementById('forgeArchetype').value,r=seededRandom(seed);
+ const first=['Ari','Kael','Mira','Elian','Sora','Nyra','Tarin','Liora','Riven','Asha','Darian','Zoya','Ilan','Veya','Kiran','Orin'];
+ const last=['Vale','Moonfall','Ashborne','Rook','Dawnweaver','Storm','Voss','Evernight','Solari','Wren','Thorne','Rivers'];
+ const traits=['quietly observant','fiercely loyal','curious about forgotten things','patient under pressure','bold in the face of danger','compassionate but guarded','witty and resourceful','idealistic and determined'];
+ const flaws=['trusts too slowly','acts before thinking','cannot let go of old regrets','hides fear behind humour','takes every burden alone','is easily distracted by mysteries','struggles to forgive'];
+ const ideals=['knowledge should be shared','protect the powerless','freedom above obedience','truth even when painful','every life deserves a chance','balance between progress and nature'];
+ const bonds=['a promise made to a lost friend','a family heirloom','a sibling they must protect','a mentor who vanished','a home they can never return to','a secret map'];
+ const quirks=['collects unusual buttons','talks to old machines','sketches strangers','counts doorways','hums when nervous','names every weapon or tool'];
+ const abilities=['keen perception','ancient-language fluency','improvised engineering','herbal knowledge','strategic thinking','exceptional agility','empathetic insight','survival instinct'];
+ const name=pick(r,first)+' '+pick(r,last),trait=pick(r,traits),flaw=pick(r,flaws),ideal=pick(r,ideals),bond=pick(r,bonds),quirk=pick(r,quirks),ability=pick(r,abilities);
+ const stats={STR:Math.floor(r()*13)+6,DEX:Math.floor(r()*13)+6,CON:Math.floor(r()*13)+6,INT:Math.floor(r()*13)+6,WIS:Math.floor(r()*13)+6,CHA:Math.floor(r()*13)+6};
+ const settings={Fantasy:'In a realm where old magic is fading and forgotten roads still whisper,', 'Sci-Fi':'Across the scattered stations of a restless interstellar frontier,','Modern':'In a city that never quite sleeps,','Historic':'During an age of shifting kingdoms and uncertain alliances,'};
+ const backstory=`${settings[setting]} ${name} became known as a ${archetype.toLowerCase()} after a turning point changed the course of their life. Guided by the belief that ${ideal}, they set out carrying ${bond}. Their ${trait} nature often helps them, though they ${flaw}. Along the way, they rely on ${ability} and have a habit of ${quirk}. Their greatest challenge may not be the enemy ahead, but the choice they must eventually make about who they are willing to become.`;
+ generatedCharacter={name,role:archetype,archetype,setting,seed,icon:'✨',stats,traits:[trait],flaws:[flaw],ideals:[ideal],bonds:[bond],quirks:[quirk],abilities:[ability],backstory,bio:backstory,personality:trait};
+ const statHtml=Object.entries(stats).map(([k,v])=>`<div class="stat-pill"><b>${v}</b><small>${k}</small></div>`).join('');
+ const section=(label,value)=>`<div class="forge-section"><b style="color:#f4d28b">${label}:</b> ${esc(value)}</div>`;
+ const el=document.getElementById('forgeResult');el.classList.add('show');el.innerHTML=`<div class="bar"><div><h2 style="margin:0;color:#f4d28b">${esc(name)}</h2><small>${esc(setting)} · ${esc(archetype)} · Seed: ${esc(seed)}</small></div><span>✦ Generated</span></div><div class="stat-grid">${statHtml}</div>${section('Traits',trait)}${section('Flaws',flaw)}${section('Ideals',ideal)}${section('Bonds',bond)}${section('Quirks',quirk)}${section('Abilities',ability)}${section('Backstory',backstory)}<div class="right" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn gold" onclick="saveGeneratedCharacter()">💾 Save to Characters</button><button class="btn" onclick="copyGeneratedCharacter()">Copy</button><button class="btn" onclick="downloadGeneratedCharacter()">Download JSON</button></div>`;
+}
+async function saveGeneratedCharacter(){if(!generatedCharacter)return;const g=generatedCharacter;const payload={name:g.name,role:g.role,icon:g.icon,bio:g.backstory,backstory:g.backstory,personality:g.personality,archetype:g.archetype,setting:g.setting,seed:g.seed,stats:JSON.stringify(g.stats),traits:g.traits.join(', '),flaws:g.flaws.join(', '),ideals:g.ideals.join(', '),bonds:g.bonds.join(', '),quirks:g.quirks.join(', '),abilities:g.abilities.join(', ')};try{await api('/api/characters',{method:'POST',body:JSON.stringify(payload)});await load();document.getElementById('msg').textContent='Generated character saved to Admin → Characters.';}catch(e){document.getElementById('msg').textContent='Save failed: '+e.message;}}
+function copyGeneratedCharacter(){if(generatedCharacter)navigator.clipboard.writeText(JSON.stringify(generatedCharacter,null,2)).then(()=>document.getElementById('msg').textContent='Character copied.').catch(()=>document.getElementById('msg').textContent='Clipboard unavailable.');}
+function downloadGeneratedCharacter(){if(generatedCharacter)downloadFile('dreamoria-character-'+generatedCharacter.seed+'.json',JSON.stringify(generatedCharacter,null,2),'application/json');}
+
+window.addEventListener('DOMContentLoaded',load);
+</script>

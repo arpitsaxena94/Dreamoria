@@ -1,0 +1,11 @@
+node_modules/
+**/node_modules/
+target/
+**/target/
+release/
+**/release/
+dist/
+**/dist/
+.env
+.env.*
+!.env.example

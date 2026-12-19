@@ -1,0 +1,107 @@
+
+package com.dreamoria.model;
+
+import jakarta.persistence.*;
+
+@Entity
+@Table(name = "characters")
+public class CharacterProfile {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    private String name;
+    private String role;
+    private String icon;
+    private Long worldId;
+    private String archetype;
+    private String setting;
+    private String seed;
+
+    @Column(columnDefinition = "TEXT")
+    private String bio;
+
+    @Column(columnDefinition = "TEXT")
+    private String personality;
+
+    @Column(columnDefinition = "TEXT")
+    private String stats;
+
+    @Column(columnDefinition = "TEXT")
+    private String traits;
+
+    @Column(columnDefinition = "TEXT")
+    private String flaws;
+
+    @Column(columnDefinition = "TEXT")
+    private String ideals;
+
+    @Column(columnDefinition = "TEXT")
+    private String bonds;
+
+    @Column(columnDefinition = "TEXT")
+    private String quirks;
+
+    @Column(columnDefinition = "TEXT")
+    private String abilities;
+
+    @Column(columnDefinition = "TEXT")
+    private String backstory;
+
+    public CharacterProfile() {
+    }
+
+    public Long getId() { return id; }
+
+    public String getName() { return name; }
+    public void setName(String name) { this.name = name; }
+
+    public String getRole() { return role; }
+    public void setRole(String role) { this.role = role; }
+
+    public String getIcon() { return icon; }
+    public void setIcon(String icon) { this.icon = icon; }
+
+    public Long getWorldId() { return worldId; }
+    public void setWorldId(Long worldId) { this.worldId = worldId; }
+
+    public String getArchetype() { return archetype; }
+    public void setArchetype(String archetype) { this.archetype = archetype; }
+
+    public String getSetting() { return setting; }
+    public void setSetting(String setting) { this.setting = setting; }
+
+    public String getSeed() { return seed; }
+    public void setSeed(String seed) { this.seed = seed; }
+
+    public String getBio() { return bio; }
+    public void setBio(String bio) { this.bio = bio; }
+
+    public String getPersonality() { return personality; }
+    public void setPersonality(String personality) { this.personality = personality; }
+
+    public String getStats() { return stats; }
+    public void setStats(String stats) { this.stats = stats; }
+
+    public String getTraits() { return traits; }
+    public void setTraits(String traits) { this.traits = traits; }
+
+    public String getFlaws() { return flaws; }
+    public void setFlaws(String flaws) { this.flaws = flaws; }
+
+    public String getIdeals() { return ideals; }
+    public void setIdeals(String ideals) { this.ideals = ideals; }
+
+    public String getBonds() { return bonds; }
+    public void setBonds(String bonds) { this.bonds = bonds; }
+
+    public String getQuirks() { return quirks; }
+    public void setQuirks(String quirks) { this.quirks = quirks; }
+
+    public String getAbilities() { return abilities; }
+    public void setAbilities(String abilities) { this.abilities = abilities; }
+
+    public String getBackstory() { return backstory; }
+    public void setBackstory(String backstory) { this.backstory = backstory; }
+}
