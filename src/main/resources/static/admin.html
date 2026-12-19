@@ -230,6 +230,7 @@ function openForm(row={}){
   editing=row.id??null;document.getElementById('formtitle').textContent=editing?'Edit character':'Add character';
   document.getElementById('fields').innerHTML=C[type].fields.map(([key,label,kind])=>{
     const value=row[key]??'',required=['name','username'].includes(key)?'required':'';
+    if(key==='category'){const cats=[...new Set(data.map(x=>x.category).filter(Boolean))];return `<div class="field"><label for="f_category">${esc(label)}</label><input id="f_category" name="category" list="categoryOptions" value="${esc(value===''?'':value)}" placeholder="Type a new category or choose existing"><datalist id="categoryOptions">${cats.map(c=>`<option value="${esc(c)}"></option>`).join('')}</datalist></div>`;}
     if(kind==='area')return `<div class="field"><label for="f_${key}">${esc(label)}</label><textarea id="f_${key}" name="${key}" ${required}>${esc(value===''?'':value)}</textarea></div>`;
     return `<div class="field"><label for="f_${key}">${esc(label)}</label><input id="f_${key}" name="${key}" type="${kind==='number'?'number':'text'}" value="${esc(value===''?'':value)}" ${required}></div>`;
   }).join('');
