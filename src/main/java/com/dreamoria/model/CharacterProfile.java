@@ -60,6 +60,12 @@ public class CharacterProfile {
     @Column(columnDefinition = "TEXT")
     private String backstory;
 
+    @Column(columnDefinition = "TEXT")
+    private String visualProfile;
+
+    @Column(columnDefinition = "TEXT")
+    private String progression;
+
     public CharacterProfile() {
     }
 
@@ -137,4 +143,10 @@ public class CharacterProfile {
 
     public String getBackstory() { return backstory; }
     public void setBackstory(String backstory) { this.backstory = backstory; }
+
+    public String getVisualProfile() { return visualProfile; }
+    public void setVisualProfile(String visualProfile) { this.visualProfile = visualProfile; }
+
+    public String getProgression() { return progression; }
+    public void setProgression(String progression) { this.progression = progression; }
 }
