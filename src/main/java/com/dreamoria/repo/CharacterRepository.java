@@ -8,4 +8,5 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface CharacterRepository
         extends JpaRepository<CharacterProfile, Long> {
+    boolean existsByExternalSourceAndExternalId(String externalSource, String externalId);
 }
