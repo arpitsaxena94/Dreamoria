@@ -322,7 +322,7 @@ async function generateCharacterPortrait(){
  ].join(' ');
  const url='https://image.pollinations.ai/prompt/'+encodeURIComponent(prompt)+'?width=768&height=768&seed='+hashSeed(g.seed||g.name);
  status.textContent='Generating image. This can take 30–90 seconds...';
- const image=new Image();image.crossOrigin='anonymous';
+ const image=new Image();
  image.onload=()=>{
    g.image=url;
    preview.innerHTML='<img src="'+esc(url)+'" alt="Generated character portrait" style="width:min(260px,100%);aspect-ratio:1;object-fit:cover;border-radius:12px;border:1px solid #e8c27b88">';
