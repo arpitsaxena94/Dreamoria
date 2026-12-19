@@ -8,6 +8,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
+import org.springframework.web.client.RestClientException;
 import java.util.Map;
 
 @RestController
@@ -15,7 +16,7 @@ import java.util.Map;
 @CrossOrigin(origins = "*")
 public class AnimeLibraryController {
     private final CharacterRepository characters;
-    private final RestClient jikan = RestClient.builder().baseUrl("https://api.jikan.moe/v4").build();
+    private final RestClient jikan = RestClient.builder().baseUrl("https://api.tenrai.org/v4").defaultHeader("Accept", "application/json").build();
     public AnimeLibraryController(CharacterRepository characters) { this.characters = characters; }
 
     @GetMapping("/search")
@@ -23,6 +24,11 @@ public class AnimeLibraryController {
         if (q.isBlank()) return top(page);
         return jikan.get().uri(uri -> uri.path("/characters").queryParam("q", q.trim()).queryParam("page", Math.max(1,page)).queryParam("limit",24).build()).retrieve().body(JsonNode.class);
     }
+    @ExceptionHandler(RestClientException.class)
+    public ResponseEntity<?> providerError(RestClientException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(Map.of("message", "Anime data provider connection failed: " + ex.getMessage()));
+    }
+
     @GetMapping("/top")
     public JsonNode top(@RequestParam(defaultValue = "1") int page) {
         return jikan.get().uri(uri -> uri.path("/top/characters").queryParam("page", Math.max(1,page)).queryParam("limit",24).build()).retrieve().body(JsonNode.class);
