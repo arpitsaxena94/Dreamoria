@@ -210,6 +210,31 @@ async function load(){
     document.getElementById('msg').textContent=`API error: ${error.message}. Check Spring Boot and ${C[type].url}.`;
   }
 }
+function savedProfileMarkup(row){
+  let visual={},rpg={};
+  try{visual=typeof row.visualProfile==='string'?JSON.parse(row.visualProfile||'{}'):(row.visualProfile||{});}catch(e){}
+  try{rpg=typeof row.progression==='string'?JSON.parse(row.progression||'{}'):(row.progression||{});}catch(e){}
+  const hasVisual=Object.values(visual).some(v=>Array.isArray(v)?v.length>0:String(v||'').trim()!=='');
+  const hasRpg=Object.keys(rpg).length>0;
+  if(!hasVisual&&!hasRpg)return '';
+  let html='<details class="char-desc" style="border-top:1px solid #ffffff20;padding-top:9px"><summary style="color:#f4d28b;cursor:pointer">📖 View saved Visual / RPG Profile</summary><div style="display:grid;gap:8px;margin-top:10px">';
+  if(hasVisual){
+    html+='<div><b>🎨 Visual Profile</b><br>';
+    if(visual.hair)html+='<b>Hair:</b> '+esc(visual.hair)+' · ';
+    if(visual.eyes)html+='<b>Eyes:</b> '+esc(visual.eyes)+' · ';
+    if(visual.outfit)html+='<b>Outfit:</b> '+esc(visual.outfit);
+    if(visual.outfits?.length)html+='<br><b>Alternate outfits:</b> '+esc(visual.outfits.join(', '));
+    if(visual.expressions?.length)html+='<br><b>Expressions:</b> '+esc(visual.expressions.join(', '));
+    if(visual.notes)html+='<br><b>Notes:</b> '+esc(visual.notes);
+    html+='</div>';
+  }
+  if(hasRpg){
+    html+='<div><b>⚔ RPG Profile</b><br><b>Level:</b> '+esc(rpg.level??1)+' · <b>XP:</b> '+esc(rpg.xp??0)+' · <b>HP:</b> '+esc(rpg.hp??100)+' · <b>MP:</b> '+esc(rpg.mp??50)+' · <b>Skill points:</b> '+esc(rpg.skillPoints??0);
+    if(rpg.skills?.length)html+='<br><b>Skills:</b> '+esc(rpg.skills.join(', '));
+    html+='</div>';
+  }
+  return html+'</div></details>';
+}
 function render(){
   const isChars=type==='characters';
   document.getElementById('charTools').classList.toggle('show',isChars);
@@ -241,7 +266,7 @@ function render(){
       const fullBio=String(row.bio||row.backstory||'No biography added yet.');
       const shortBio=fullBio.length>180?fullBio.slice(0,180).trimEnd()+'…':fullBio;
       const identity=[row.race&&('Race: '+row.race),row.age&&('Age: '+row.age),row.pronouns&&('Pronouns: '+row.pronouns),row.gender&&('Gender: '+row.gender),row.sexuality&&('Sexuality: '+row.sexuality),row.orientation&&('Orientation: '+row.orientation),row.category&&('Category: '+row.category)].filter(Boolean).join(' · ');
-      return `<article class="char-card"><div class="char-top"><div class="char-avatar">${avatar}</div><div><div class="char-name">${esc(row.name)}</div><div class="char-role">${esc(row.role||'Character')} · ${esc(row._source)}</div></div></div><div class="char-body"><div class="char-desc">${esc(shortBio)}</div>${identity?`<div class="char-meta">${esc(identity)}</div>`:''}<div class="char-meta">World ID: ${esc(row.worldId??'—')}</div><div class="char-desc"><b>Personality:</b> ${esc(row.personality||'Not specified')}</div>${row.stats?`<div class="char-desc"><b>Stats:</b> ${esc(row.stats)}</div>`:''}${row.backstory?`<details class="char-desc"><summary style="color:#f4d28b;cursor:pointer">Read detailed backstory</summary><p>${esc(row.backstory)}</p></details>`:''}${row.seed?`<div class="char-meta">Seed: ${esc(row.seed)} · ${esc(row.setting||'')} · ${esc(row.archetype||'')}</div>`:''}</div><div class="char-actions">${row._forge?`<button class="btn del" onclick="deleteForge(${Number(row.id)})">Delete</button>`:`<button class="btn edit" onclick="editRecord(${Number(row.id)})">Edit</button><button class="btn" onclick="duplicateCharacter(${Number(row.id)})">Duplicate</button><button class="btn del" onclick="deleteRecord(${Number(row.id)})">Delete</button>`}</div></article>`;
+      return `<article class="char-card"><div class="char-top"><div class="char-avatar">${avatar}</div><div><div class="char-name">${esc(row.name)}</div><div class="char-role">${esc(row.role||'Character')} · ${esc(row._source)}</div></div></div><div class="char-body"><div class="char-desc">${esc(shortBio)}</div>${identity?`<div class="char-meta">${esc(identity)}</div>`:''}<div class="char-meta">World ID: ${esc(row.worldId??'—')}</div><div class="char-desc"><b>Personality:</b> ${esc(row.personality||'Not specified')}</div>${row.stats?`<div class="char-desc"><b>Stats:</b> ${esc(row.stats)}</div>`:''}${row.backstory?`<details class="char-desc"><summary style="color:#f4d28b;cursor:pointer">Read detailed backstory</summary><p>${esc(row.backstory)}</p></details>`:''}${savedProfileMarkup(row)}${row.seed?`<div class="char-meta">Seed: ${esc(row.seed)} · ${esc(row.setting||'')} · ${esc(row.archetype||'')}</div>`:''}</div><div class="char-actions">${row._forge?`<button class="btn del" onclick="deleteForge(${Number(row.id)})">Delete</button>`:`<button class="btn edit" onclick="editRecord(${Number(row.id)})">Edit</button><button class="btn" onclick="duplicateCharacter(${Number(row.id)})">Duplicate</button><button class="btn del" onclick="deleteRecord(${Number(row.id)})">Delete</button>`}</div></article>`;
     }).join(''):'<div class="empty">No characters found. Add a character or change your filters.</div>';
   }else{
     const cols=['id','name','role','icon','race','gender','sexuality','orientation','category','personality','worldId','_source'];
