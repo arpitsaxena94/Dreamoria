@@ -33,7 +33,7 @@
 .forge label{display:block;font-size:12px;color:#c9b8ff;margin:0 0 5px}.forge input,.forge select{width:100%;padding:10px;border-radius:8px;background:#17152d;border:1px solid #ffffff33;color:white}
 .forge-result{margin-top:14px;padding:15px;border-radius:12px;background:#292543;display:none}.forge-result.show{display:block}
 .stat-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:12px 0}.stat-pill{background:#17152d;padding:10px;border-radius:8px;text-align:center}.stat-pill b{display:block;color:#f4d28b;font-size:20px}.forge-section{margin-top:10px;color:#d8d1e7;line-height:1.5}
-@media(max-width:600px){.stat-grid{grid-template-columns:repeat(3,1fr)}.char-stats{grid-template-columns:1fr 1fr}.bar input{max-width:150px}}
+.forge textarea{width:100%;min-height:76px;padding:10px;border-radius:8px;background:#17152d;border:1px solid #ffffff33;color:white;resize:vertical}\n@media(max-width:600px){.stat-grid{grid-template-columns:repeat(3,1fr)}.char-stats{grid-template-columns:1fr 1fr}.bar input{max-width:150px}}
 </style>
 </head>
 <body>
@@ -46,6 +46,8 @@
 <button data-type="characters" onclick="choose('characters',this)">🧚 Characters</button>
 <button id="animeTab" onclick="showAnimeLibrary(this)">🎌 Anime Library</button>
 <button data-type="dreamers" onclick="choose('dreamers',this)">👤 Dreamers</button>
+<button id="visualTab" onclick="openStudio('visual',this)">🎨 Visual Studio</button>
+<button id="rpgTab" onclick="openStudio('rpg',this)">⚔ RPG Engine</button>
 </div>
 <div class="panel">
 <div class="bar"><h2 id="title">Worlds</h2><div><input id="q" placeholder="Search..." oninput="render()"> <button class="btn gold" onclick="openForm()">＋ Add New</button></div></div>
@@ -82,6 +84,35 @@
 <div id="characterCards" class="char-grid" style="display:none"></div>
 
 <div class="table"><table><thead id="headrow"></thead><tbody id="body"><tr><td class="empty">Loading...</td></tr></tbody></table></div>
+
+<section id="visualStudio" class="forge" style="display:none">
+ <div class="bar"><div><h3 style="margin:0;color:#f4d28b">🎨 Character Visual Studio</h3><small style="color:#c9b8ff">Design notes, outfit variations and expression sets · Saved with each character</small></div></div>
+ <div class="forge-grid">
+  <div><label>Character</label><select id="visualCharacter" onchange="loadStudioRecord('visual')"></select></div>
+  <div><label>Hairstyle</label><input id="visualHair" placeholder="e.g. long silver waves"></div>
+  <div><label>Eye colour</label><input id="visualEyes" placeholder="e.g. amber gold"></div>
+  <div><label>Signature outfit</label><input id="visualOutfit" placeholder="e.g. midnight-blue travel coat"></div>
+  <div><label>Alternate outfits</label><textarea id="visualOutfits" placeholder="One outfit per line"></textarea></div>
+  <div><label>Expressions</label><textarea id="visualExpressions" placeholder="Happy, angry, sad, surprised..."></textarea></div>
+  <div><label>Appearance notes</label><textarea id="visualNotes" placeholder="Distinctive features, accessories, palette, proportions..."></textarea></div>
+ </div>
+ <div class="right" style="justify-content:flex-start"><button class="btn gold" onclick="saveVisualStudio()">💾 Save Visual Profile</button></div>
+ <div id="visualMessage" class="msg">Choose a saved character to design their visual profile.</div>
+</section>
+<section id="rpgEngine" class="forge" style="display:none">
+ <div class="bar"><div><h3 style="margin:0;color:#f4d28b">⚔ RPG Progression Engine</h3><small style="color:#c9b8ff">Level, XP, health, mana and unlockable skills · Persisted in Dreamoria database</small></div></div>
+ <div class="forge-grid">
+  <div><label>Character</label><select id="rpgCharacter" onchange="loadStudioRecord('rpg')"></select></div>
+  <div><label>Level</label><input id="rpgLevel" type="number" min="1" max="999" value="1"></div>
+  <div><label>Experience (XP)</label><input id="rpgXp" type="number" min="0" value="0"></div>
+  <div><label>Health (HP)</label><input id="rpgHp" type="number" min="0" value="100"></div>
+  <div><label>Mana (MP)</label><input id="rpgMp" type="number" min="0" value="50"></div>
+  <div><label>Skill points</label><input id="rpgPoints" type="number" min="0" value="0"></div>
+  <div style="grid-column:1/-1"><label>Skill tree / unlocked abilities (one per line)</label><textarea id="rpgSkills" placeholder="Arcane Bolt&#10;Quick Step&#10;Healing Touch"></textarea></div>
+ </div>
+ <div class="right" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn" onclick="awardRpgXp(100)">＋ 100 XP</button><button class="btn" onclick="awardRpgXp(500)">＋ 500 XP</button><button class="btn gold" onclick="saveRpgEngine()">💾 Save RPG Profile</button></div>
+ <div id="rpgMessage" class="msg">Choose a saved character to manage progression.</div>
+</section>
 <div class="msg" id="msg" role="status"></div>
 </div></div>
 <div class="modal" id="modal"><form class="box" id="recordForm" onsubmit="save(event)"><h2 id="formtitle">Add record</h2><div id="fields"></div><div class="right"><button type="button" class="btn" onclick="closeForm()">Cancel</button><button type="submit" class="btn gold">Save</button></div></form></div>
@@ -105,6 +136,7 @@ async function api(url, options={}) {
 function choose(nextType,button){
   if(!C[nextType])return;type=nextType;
   document.getElementById('animeLibrary').classList.remove('show');
+  document.getElementById('animeLibrary').style.display='block';document.getElementById('forgePanel').style.display='block';document.getElementById('visualStudio').style.display='none';document.getElementById('rpgEngine').style.display='none';document.querySelector('#q').parentElement.style.display='';
   document.getElementById('animeTab').classList.remove('active');
   document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b===button));
   document.getElementById('title').textContent=nextType[0].toUpperCase()+nextType.slice(1);
@@ -353,5 +385,87 @@ async function openAnimeSeries(id,title){
  }catch(e){document.getElementById('animeMessage').textContent='Could not load series characters: '+e.message;}
 }
 function backToAnimeSeries(){document.getElementById('animeBack').style.display='none';searchAnime();}
+
+let studioCharacters=[], activeStudioCharacter=null;
+function openStudio(mode,button){
+ document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));
+ if(button)button.classList.add('active');
+ ['animeLibrary','forgePanel','visualStudio','rpgEngine'].forEach(id=>document.getElementById(id).classList.remove('show'));
+ document.getElementById('animeLibrary').style.display='none';
+ document.getElementById('forgePanel').style.display='none';
+ document.getElementById('visualStudio').style.display=mode==='visual'?'block':'none';
+ document.getElementById('rpgEngine').style.display=mode==='rpg'?'block':'none';
+ document.getElementById('visualStudio').classList.toggle('show',mode==='visual');
+ document.getElementById('rpgEngine').classList.toggle('show',mode==='rpg');
+ document.getElementById('charTools').classList.remove('show');
+ document.getElementById('charStats').style.display='none';
+ document.getElementById('characterCards').style.display='none';
+ document.querySelector('.table').style.display='none';
+ document.querySelector('.bar #q')?.parentElement?.style && (document.querySelector('.bar #q').parentElement.style.display='none');
+ document.getElementById('title').textContent=mode==='visual'?'Character Visual Studio':'RPG Progression Engine';
+ loadStudioCharacters(mode);
+}
+async function loadStudioCharacters(mode){
+ const message=document.getElementById(mode==='visual'?'visualMessage':'rpgMessage');
+ message.textContent='Loading characters...';
+ try{
+  studioCharacters=await api('/api/characters');if(!Array.isArray(studioCharacters))studioCharacters=[];
+  const select=document.getElementById(mode==='visual'?'visualCharacter':'rpgCharacter');
+  select.innerHTML=studioCharacters.length?studioCharacters.map(c=>'<option value="'+Number(c.id)+'">'+esc(c.name||'Unnamed character')+'</option>').join(''):'<option value="">No saved characters found</option>';
+  if(studioCharacters.length)loadStudioRecord(mode);else message.textContent='Save a character in Characters first.';
+ }catch(e){message.textContent='Could not load characters: '+e.message;}
+}
+function loadStudioRecord(mode){
+ const id=Number(document.getElementById(mode==='visual'?'visualCharacter':'rpgCharacter').value);
+ activeStudioCharacter=studioCharacters.find(c=>Number(c.id)===id)||null;if(!activeStudioCharacter)return;
+ if(mode==='visual'){
+  let p={};try{p=JSON.parse(activeStudioCharacter.visualProfile||'{}');}catch(e){}
+  document.getElementById('visualHair').value=p.hair||'';
+  document.getElementById('visualEyes').value=p.eyes||'';
+  document.getElementById('visualOutfit').value=p.outfit||'';
+  document.getElementById('visualOutfits').value=(p.outfits||[]).join('\n');
+  document.getElementById('visualExpressions').value=(p.expressions||[]).join(', ');
+  document.getElementById('visualNotes').value=p.notes||'';
+  document.getElementById('visualMessage').textContent='Editing visual profile for '+activeStudioCharacter.name+'.';
+ }else{
+  let p={};try{p=JSON.parse(activeStudioCharacter.progression||'{}');}catch(e){}
+  document.getElementById('rpgLevel').value=p.level||1;
+  document.getElementById('rpgXp').value=p.xp||0;
+  document.getElementById('rpgHp').value=p.hp??100;
+  document.getElementById('rpgMp').value=p.mp??50;
+  document.getElementById('rpgPoints').value=p.skillPoints||0;
+  document.getElementById('rpgSkills').value=(p.skills||[]).join('\n');
+  document.getElementById('rpgMessage').textContent='Managing RPG progression for '+activeStudioCharacter.name+'.';
+ }
+}
+async function persistStudioCharacter(field,value,messageId){
+ if(!activeStudioCharacter)throw new Error('Choose a character first.');
+ const payload={...activeStudioCharacter,[field]:JSON.stringify(value)};
+ await api('/api/characters/'+activeStudioCharacter.id,{method:'PUT',body:JSON.stringify(payload)});
+ activeStudioCharacter[field]=payload[field];
+ studioCharacters=studioCharacters.map(c=>Number(c.id)===Number(activeStudioCharacter.id)?activeStudioCharacter:c);
+ document.getElementById(messageId).textContent='✓ Saved successfully for '+activeStudioCharacter.name+'.';
+}
+async function saveVisualStudio(){
+ try{
+  const value={hair:document.getElementById('visualHair').value.trim(),eyes:document.getElementById('visualEyes').value.trim(),outfit:document.getElementById('visualOutfit').value.trim(),outfits:document.getElementById('visualOutfits').value.split('\n').map(x=>x.trim()).filter(Boolean),expressions:document.getElementById('visualExpressions').value.split(',').map(x=>x.trim()).filter(Boolean),notes:document.getElementById('visualNotes').value.trim()};
+  await persistStudioCharacter('visualProfile',value,'visualMessage');
+ }catch(e){document.getElementById('visualMessage').textContent='Save failed: '+e.message;}
+}
+function awardRpgXp(amount){
+ const level=Math.max(1,Number(document.getElementById('rpgLevel').value)||1);
+ let xp=Math.max(0,Number(document.getElementById('rpgXp').value)||0)+amount,next=level,points=Math.max(0,Number(document.getElementById('rpgPoints').value)||0);
+ while(xp>=next*100){xp-=next*100;next++;points+=2;}
+ document.getElementById('rpgLevel').value=next;
+ document.getElementById('rpgXp').value=xp;
+ document.getElementById('rpgPoints').value=points;
+ document.getElementById('rpgMessage').textContent='XP awarded. Level '+next+' · '+xp+'/'+(next*100)+' XP · '+points+' skill points. Save to keep changes.';
+}
+async function saveRpgEngine(){
+ try{
+  const value={level:Math.max(1,Number(document.getElementById('rpgLevel').value)||1),xp:Math.max(0,Number(document.getElementById('rpgXp').value)||0),hp:Math.max(0,Number(document.getElementById('rpgHp').value)||0),mp:Math.max(0,Number(document.getElementById('rpgMp').value)||0),skillPoints:Math.max(0,Number(document.getElementById('rpgPoints').value)||0),skills:document.getElementById('rpgSkills').value.split('\n').map(x=>x.trim()).filter(Boolean)};
+  await persistStudioCharacter('progression',value,'rpgMessage');
+ }catch(e){document.getElementById('rpgMessage').textContent='Save failed: '+e.message;}
+}
 window.addEventListener('DOMContentLoaded',load);
 </script>
