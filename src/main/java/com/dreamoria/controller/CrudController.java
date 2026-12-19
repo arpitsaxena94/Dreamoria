@@ -154,6 +154,8 @@ public class CrudController {
                     if (x.getExternalId() != null) o.setExternalId(x.getExternalId());
                     if (x.getSourceUrl() != null) o.setSourceUrl(x.getSourceUrl());
                     o.setRace(x.getRace());
+                    o.setAge(x.getAge());
+                    o.setPronouns(x.getPronouns());
                     o.setGender(x.getGender());
                     o.setSexuality(x.getSexuality());
                     o.setOrientation(x.getOrientation());
