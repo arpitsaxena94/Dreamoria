@@ -153,6 +153,11 @@ public class CrudController {
                     if (x.getExternalSource() != null) o.setExternalSource(x.getExternalSource());
                     if (x.getExternalId() != null) o.setExternalId(x.getExternalId());
                     if (x.getSourceUrl() != null) o.setSourceUrl(x.getSourceUrl());
+                    o.setRace(x.getRace());
+                    o.setGender(x.getGender());
+                    o.setSexuality(x.getSexuality());
+                    o.setOrientation(x.getOrientation());
+                    o.setCategory(x.getCategory());
                     o.setStats(x.getStats()); o.setTraits(x.getTraits()); o.setFlaws(x.getFlaws());
                     o.setIdeals(x.getIdeals()); o.setBonds(x.getBonds()); o.setQuirks(x.getQuirks());
                     o.setAbilities(x.getAbilities()); o.setBackstory(x.getBackstory());
