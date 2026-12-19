@@ -90,7 +90,7 @@
 const C = {
   worlds: { url:'/api/worlds', fields:[['name','World name'],['description','Description','area'],['theme','Theme'],['icon','Icon']], cols:['id','name','theme','icon'] },
   locations: { url:'/api/locations', fields:[['name','Location name'],['description','Description','area'],['icon','Icon'],['mood','Mood'],['worldId','World ID','number']], cols:['id','name','icon','mood','worldId'] },
-  characters: { url:'/api/characters', fields:[['name','Character name'],['role','Role'],['icon','Icon'],['race','Race / Species'],['gender','Gender'],['sexuality','Sexuality'],['orientation','Orientation'],['category','Custom Category (type your own)'],['bio','Short Biography','area'],['personality','Personality','area'],['backstory','Detailed Backstory','area'],['worldId','World ID','number']], cols:['id','name','role','icon','race','gender','sexuality','orientation','category','personality','worldId'] },
+  characters: { url:'/api/characters', fields:[['name','Character name'],['role','Role'],['icon','Icon'],['race','Race / Species'],['age','Age'],['pronouns','Pronouns'],['gender','Gender'],['sexuality','Sexuality'],['orientation','Orientation'],['category','Custom Category (type your own)'],['bio','Short Biography','area'],['personality','Personality','area'],['backstory','Detailed Backstory','area'],['worldId','World ID','number']], cols:['id','name','role','icon','race','age','pronouns','gender','sexuality','orientation','category','personality','worldId'] },
   dreamers: { url:'/api/dreamers', fields:[['name','Display name'],['username','Username']], cols:['id','name','username','createdAt'] }
 };
 let type='worlds', data=[], forgeData=[], editing=null, characterView='cards';
@@ -210,7 +210,7 @@ function render(){
       const avatar=row.image?`<img src="${esc(row.image)}" alt="">`:esc(row.icon||'🧚');
       const fullBio=String(row.bio||row.backstory||'No biography added yet.');
       const shortBio=fullBio.length>180?fullBio.slice(0,180).trimEnd()+'…':fullBio;
-      const identity=[row.race&&('Race: '+row.race),row.gender&&('Gender: '+row.gender),row.sexuality&&('Sexuality: '+row.sexuality),row.orientation&&('Orientation: '+row.orientation),row.category&&('Category: '+row.category)].filter(Boolean).join(' · ');
+      const identity=[row.race&&('Race: '+row.race),row.age&&('Age: '+row.age),row.pronouns&&('Pronouns: '+row.pronouns),row.gender&&('Gender: '+row.gender),row.sexuality&&('Sexuality: '+row.sexuality),row.orientation&&('Orientation: '+row.orientation),row.category&&('Category: '+row.category)].filter(Boolean).join(' · ');
       return `<article class="char-card"><div class="char-top"><div class="char-avatar">${avatar}</div><div><div class="char-name">${esc(row.name)}</div><div class="char-role">${esc(row.role||'Character')} · ${esc(row._source)}</div></div></div><div class="char-body"><div class="char-desc">${esc(shortBio)}</div>${identity?`<div class="char-meta">${esc(identity)}</div>`:''}<div class="char-meta">World ID: ${esc(row.worldId??'—')}</div><div class="char-desc"><b>Personality:</b> ${esc(row.personality||'Not specified')}</div>${row.stats?`<div class="char-desc"><b>Stats:</b> ${esc(row.stats)}</div>`:''}${row.backstory?`<details class="char-desc"><summary style="color:#f4d28b;cursor:pointer">Read detailed backstory</summary><p>${esc(row.backstory)}</p></details>`:''}${row.seed?`<div class="char-meta">Seed: ${esc(row.seed)} · ${esc(row.setting||'')} · ${esc(row.archetype||'')}</div>`:''}</div><div class="char-actions">${row._forge?`<button class="btn del" onclick="deleteForge(${Number(row.id)})">Delete</button>`:`<button class="btn edit" onclick="editRecord(${Number(row.id)})">Edit</button><button class="btn" onclick="duplicateCharacter(${Number(row.id)})">Duplicate</button><button class="btn del" onclick="deleteRecord(${Number(row.id)})">Delete</button>`}</div></article>`;
     }).join(''):'<div class="empty">No characters found. Add a character or change your filters.</div>';
   }else{
@@ -246,7 +246,7 @@ async function save(event){
 }
 async function duplicateCharacter(id){
   const row=data.find(x=>Number(x.id)===Number(id));if(!row)return;
-  const copy={name:`${row.name||'Character'} (Copy)`,role:row.role,icon:row.icon,bio:row.bio,backstory:row.backstory,personality:row.personality,race:row.race,gender:row.gender,sexuality:row.sexuality,orientation:row.orientation,category:row.category,worldId:row.worldId};
+  const copy={name:`${row.name||'Character'} (Copy)`,role:row.role,icon:row.icon,bio:row.bio,backstory:row.backstory,personality:row.personality,race:row.race,age:row.age,pronouns:row.pronouns,gender:row.gender,sexuality:row.sexuality,orientation:row.orientation,category:row.category,worldId:row.worldId};
   try{await api('/api/characters',{method:'POST',body:JSON.stringify(copy)});await load();document.getElementById('msg').textContent='Character duplicated successfully.';}
   catch(error){document.getElementById('msg').textContent=`Duplicate failed: ${error.message}`;}
 }
