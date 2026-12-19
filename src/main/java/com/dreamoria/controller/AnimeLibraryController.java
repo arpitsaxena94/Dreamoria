@@ -16,7 +16,7 @@ import java.util.Map;
 @CrossOrigin(origins = "*")
 public class AnimeLibraryController {
     private final CharacterRepository characters;
-    private final RestClient jikan = RestClient.builder().baseUrl("https://api.tenrai.org/v4").defaultHeader("Accept", "application/json").build();
+    private final RestClient jikan = RestClient.builder().baseUrl("https://api.tenrai.org/v1").defaultHeader("Accept", "application/json").build();
     public AnimeLibraryController(CharacterRepository characters) { this.characters = characters; }
 
     @GetMapping("/search")
