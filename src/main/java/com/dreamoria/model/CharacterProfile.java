@@ -22,6 +22,11 @@ public class CharacterProfile {
     private String externalSource;
     private String externalId;
     private String sourceUrl;
+    private String race;
+    private String gender;
+    private String sexuality;
+    private String orientation;
+    private String category;
 
     @Column(columnDefinition = "TEXT")
     private String bio;
@@ -86,6 +91,16 @@ public class CharacterProfile {
     public void setExternalId(String externalId) { this.externalId = externalId; }
     public String getSourceUrl() { return sourceUrl; }
     public void setSourceUrl(String sourceUrl) { this.sourceUrl = sourceUrl; }
+    public String getRace() { return race; }
+    public void setRace(String race) { this.race = race; }
+    public String getGender() { return gender; }
+    public void setGender(String gender) { this.gender = gender; }
+    public String getSexuality() { return sexuality; }
+    public void setSexuality(String sexuality) { this.sexuality = sexuality; }
+    public String getOrientation() { return orientation; }
+    public void setOrientation(String orientation) { this.orientation = orientation; }
+    public String getCategory() { return category; }
+    public void setCategory(String category) { this.category = category; }
 
     public String getBio() { return bio; }
     public void setBio(String bio) { this.bio = bio; }
