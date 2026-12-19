@@ -167,11 +167,9 @@ async function load(){
   try{
     data=await api(C[type].url);if(!Array.isArray(data))data=[];
     forgeData=[];
-    if(type==='characters'){
-      // Optional: Character Forge endpoint is merged when the backend provides it.
-      try{const result=await api('/api/character-forge');if(Array.isArray(result))forgeData=result;}
-      catch(e){console.info('Character Forge endpoint not enabled in this build:',e.message);}
-    }
+    // Generated characters are saved directly through /api/characters.
+    // This build does not expose a separate /api/character-forge endpoint.
+    forgeData=[];
     render();
     const count=type==='characters'?characterRows().length:data.length;
     document.getElementById('msg').textContent=`Loaded ${count} record(s).`;
