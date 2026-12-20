@@ -19,6 +19,15 @@ public class RoleplaySession {
     @Column(columnDefinition = "TEXT")
     private String scenario;
 
+    @Column(columnDefinition = "TEXT")
+    private String castCharacterIds;
+
+    @Column(columnDefinition = "TEXT")
+    private String storySummary;
+
+    @Column(columnDefinition = "TEXT")
+    private String storyMemory;
+
     @Column(nullable = false, length = 20)
     private String status = "ACTIVE";
 
@@ -48,6 +57,12 @@ public class RoleplaySession {
     public void setTitle(String title) { this.title = title; }
     public String getScenario() { return scenario; }
     public void setScenario(String scenario) { this.scenario = scenario; }
+    public String getCastCharacterIds() { return castCharacterIds; }
+    public void setCastCharacterIds(String castCharacterIds) { this.castCharacterIds = castCharacterIds; }
+    public String getStorySummary() { return storySummary; }
+    public void setStorySummary(String storySummary) { this.storySummary = storySummary; }
+    public String getStoryMemory() { return storyMemory; }
+    public void setStoryMemory(String storyMemory) { this.storyMemory = storyMemory; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
     public LocalDateTime getCreatedAt() { return createdAt; }
