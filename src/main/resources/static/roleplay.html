@@ -20,6 +20,53 @@ main{width:min(1440px,calc(100% - 28px));margin:22px auto 35px}.heading{display:
 .composer{padding:13px 15px;border-top:1px solid #ffffff18;display:flex;gap:10px;align-items:end}.composer textarea{flex:1;resize:none;min-height:48px;max-height:130px;padding:12px;border-radius:12px;border:1px solid #526a94;background:#08142e;color:white;font:inherit;outline:none}.composer textarea:focus,.field input:focus,.field textarea:focus,.field select:focus{border-color:var(--blue)}.hint{padding:0 16px 10px;color:#879dc4;font-size:11px}
 .modal{position:fixed;inset:0;background:#020817df;z-index:10;display:none;place-items:center;padding:15px}.modal.open{display:grid}.dialog{width:min(560px,100%);background:#12244a;border:1px solid var(--gold);border-radius:18px;padding:22px;box-shadow:0 20px 70px #0009}.dialog h2{font:26px Georgia,serif;color:var(--gold);margin:0 0 14px}.field{margin:13px 0}.field label{display:block;color:#c9d8f1;font-size:13px;margin-bottom:6px}.field input,.field select,.field textarea{width:100%;padding:11px;border-radius:9px;border:1px solid #526a94;background:#08142e;color:#fff;font:inherit}.field textarea{min-height:90px;resize:vertical}.actions{display:flex;justify-content:flex-end;gap:9px;margin-top:18px}.notice{padding:9px 13px;color:#f4d99b;font-size:12px;border-top:1px solid #ffffff18}
 @media(max-width:760px){header{height:58px}.brand{font-size:21px}.layout{height:calc(100dvh - 145px);min-height:480px;grid-template-columns:1fr;grid-template-rows:160px minmax(0,1fr);gap:9px}.sidebar{min-height:0}.sidehead{padding:8px 12px}.sessions{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;padding:7px}.session{flex:0 0 210px;margin:0;padding:8px}.delete{display:none}.chathead{min-height:62px;padding:9px 12px}.messages{padding:12px}.bubble{max-width:90%}.composer{padding:9px}.heading{align-items:start;flex-direction:column}.heading p{font-size:13px}}
+
+/* Unified responsive layout: desktop split view, mobile full-screen chat + slide-in sessions */
+.mobileMenu{display:none;flex:0 0 auto;padding:8px 11px}
+.drawerBackdrop{display:none}
+@media(max-width:760px){
+ body{min-height:100dvh;overflow:hidden}
+ header{height:58px;padding:0 14px}
+ header nav{display:none}
+ main{width:100%;margin:0; padding:0 10px 10px}
+ .heading{height:58px;margin:0;flex-direction:row;align-items:center;gap:8px}
+ .heading h1{font-size:20px;line-height:1.15}
+ .heading p{display:none}
+ #newSessionTop{padding:8px 10px;font-size:12px;white-space:nowrap}
+ .layout{height:calc(100dvh - 126px);min-height:0;display:block;position:relative}
+ .sidebar{position:fixed;z-index:21;left:0;top:58px;bottom:0;width:min(86vw,340px);height:auto;border-radius:0 18px 18px 0;transform:translateX(-105%);transition:transform .24s ease;box-shadow:18px 0 45px #0008}
+ .sidebar.drawerOpen{transform:translateX(0)}
+ .sidehead{padding:15px}
+ .sessions{display:block;overflow:auto;padding:9px}
+ .session{width:100%;margin-bottom:6px;padding:11px}
+ .delete{display:block}
+ .drawerBackdrop.show{display:block;position:fixed;z-index:20;inset:58px 0 0;background:#020817a8}
+ .chat{height:100%;min-height:0;border-radius:14px}
+ .chathead{min-height:62px;padding:8px 10px;gap:9px}
+ .mobileMenu{display:inline-flex}
+ .chatname{font-size:18px}
+ .chatsub{max-width:62vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .messages{padding:12px 10px;gap:10px}
+ .bubble{max-width:88%;padding:10px 12px;font-size:14px}
+ .composer{padding:9px;gap:7px}
+ .composer textarea{min-height:44px;max-height:112px;padding:10px;font-size:16px}
+ .composer .btn{min-height:44px;padding:8px 12px}
+ .hint{padding:0 10px 7px;font-size:10px}
+ .notice{font-size:11px;padding:8px 10px}
+ .dialog{padding:18px;max-height:calc(100dvh - 30px);overflow:auto}
+}
+@media(min-width:761px){
+ .layout{height:min(790px,calc(100dvh - 165px));min-height:540px}
+ .sidebar{position:relative}
+}
+@media(max-width:380px){
+ .heading h1{font-size:18px}
+ #newSessionTop{font-size:11px;padding:7px 8px}
+ .chatname{font-size:16px}
+ .bubble{max-width:92%}
+ .hint{font-size:9px}
+}
+
 </style>
 </head>
 <body>
@@ -29,7 +76,7 @@ main{width:min(1440px,calc(100% - 28px));margin:22px auto 35px}.heading{display:
  <div class="layout">
   <aside class="sidebar"><div class="sidehead"><h2>Your Stories</h2><button class="btn" id="newSessionSide">＋ New</button></div><div class="sessions" id="sessions"><div class="empty">Loading your sessions…</div></div></aside>
   <section class="chat">
-   <div class="chathead"><div class="avatar" id="chatAvatar">✧</div><div><div class="chatname" id="chatName">Dreamoria Roleplay</div><div class="chatsub" id="chatSub">Select a session or create a new story</div></div></div>
+   <div class="chathead"><button class="btn mobileMenu" id="mobileMenu" type="button" aria-label="Open sessions">☰</button><div class="avatar" id="chatAvatar">✧</div><div><div class="chatname" id="chatName">Dreamoria Roleplay</div><div class="chatsub" id="chatSub">Select a session or create a new story</div></div></div>
    <div class="messages" id="messages"><div class="welcome"><div class="spark">✧</div><h2>Your next story awaits</h2><p>Create a roleplay session with any saved Dreamoria character. Your conversations are saved automatically.</p></div></div>
    <div class="composer"><textarea id="messageInput" rows="1" placeholder="Write your message…" disabled></textarea><button class="btn primary" id="sendButton" disabled>Send ➤</button></div>
    <div class="hint">Enter to send · Shift + Enter for a new line · Session history is saved in Dreamoria.</div>
@@ -37,6 +84,7 @@ main{width:min(1440px,calc(100% - 28px));margin:22px auto 35px}.heading{display:
   </section>
  </div>
 </main>
+<div class="drawerBackdrop" id="drawerBackdrop"></div>
 <div class="modal" id="newModal"><form class="dialog" id="newForm"><h2>Begin a new roleplay</h2>
  <div class="field"><label for="characterSelect">Choose character</label><select id="characterSelect" required><option value="">Loading characters…</option></select></div>
  <div class="field"><label for="sessionTitle">Session title</label><input id="sessionTitle" maxlength="180" placeholder="e.g. A meeting beneath the moon"></div>
@@ -45,6 +93,9 @@ main{width:min(1440px,calc(100% - 28px));margin:22px auto 35px}.heading{display:
 </form></div>
 <script>
 const $=id=>document.getElementById(id);
+function closeDrawer(){$('sessions')?.closest('.sidebar')?.classList.remove('drawerOpen');$('drawerBackdrop')?.classList.remove('show')}
+$('mobileMenu').onclick=()=>{$('sessions').closest('.sidebar').classList.add('drawerOpen');$('drawerBackdrop').classList.add('show')};
+$('drawerBackdrop').onclick=closeDrawer;
 let characters=[],sessions=[],activeSession=null,activeCharacter=null,sending=false;
 async function api(url,options={}){const r=await fetch(url,{...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});const t=await r.text();let data=null;try{data=t?JSON.parse(t):null}catch{}if(!r.ok){const e=new Error(data?.error||data?.message||t||('HTTP '+r.status));e.status=r.status;e.data=data;throw e}return data}
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -59,7 +110,7 @@ function renderSessions(){$('sessions').innerHTML=sessions.length?sessions.map(s
  $('sessions').querySelectorAll('.session').forEach(el=>{el.onclick=()=>openSession(Number(el.dataset.id));const del=el.querySelector('[data-delete]');del.onclick=e=>{e.stopPropagation();deleteSession(Number(del.dataset.delete))}})}
 async function createSession(e){e.preventDefault();const characterId=Number($('characterSelect').value);if(!characterId)return;const button=$('newForm').querySelector('[type=submit]');button.disabled=true;try{const s=await api('/api/roleplay/sessions',{method:'POST',body:JSON.stringify({characterId,title:$('sessionTitle').value.trim(),scenario:$('scenario').value.trim()})});hideModal();$('newForm').reset();await loadSessions();await openSession(s.id)}catch(err){alert(err.message)}finally{button.disabled=false}}
 $('newForm').addEventListener('submit',createSession);
-async function openSession(id){try{activeSession=sessions.find(s=>Number(s.id)===id)||null;if(!activeSession)return;activeCharacter=characters.find(c=>Number(c.id)===Number(activeSession.characterId))||null;renderSessions();$('chatAvatar').innerHTML=avatar(activeCharacter);$('chatName').textContent=activeCharacter?.name||'Roleplay';$('chatSub').textContent=activeSession.title;$('messageInput').disabled=false;$('sendButton').disabled=false;$('messages').innerHTML='<div class="empty">Loading conversation…</div>';const items=await api('/api/roleplay/sessions/'+id+'/messages');renderMessages(items)}catch(e){$('messages').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}}
+async function openSession(id){try{closeDrawer();activeSession=sessions.find(s=>Number(s.id)===id)||null;if(!activeSession)return;activeCharacter=characters.find(c=>Number(c.id)===Number(activeSession.characterId))||null;renderSessions();$('chatAvatar').innerHTML=avatar(activeCharacter);$('chatName').textContent=activeCharacter?.name||'Roleplay';$('chatSub').textContent=activeSession.title;$('messageInput').disabled=false;$('sendButton').disabled=false;$('messages').innerHTML='<div class="empty">Loading conversation…</div>';const items=await api('/api/roleplay/sessions/'+id+'/messages');renderMessages(items)}catch(e){$('messages').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}}
 function renderMessages(items){$('messages').innerHTML=items.length?items.map(m=>bubble(m)).join(''):'<div class="welcome"><div class="spark">✧</div><h2>'+esc(activeCharacter?.name||'Your character')+'</h2><p>'+(activeSession.scenario?esc(activeSession.scenario):'The scene is ready. Send the first message to begin.')+'</p></div>';scrollBottom()}
 function bubble(m){const user=m.role==='USER';return '<div class="bubble '+(user?'user':'assistant')+'"><div class="who">'+(user?'YOU':esc(activeCharacter?.name||'CHARACTER'))+'</div>'+esc(m.content)+'<div class="time">'+new Date(m.createdAt).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+'</div></div>'}
 function scrollBottom(){$('messages').scrollTop=$('messages').scrollHeight}
