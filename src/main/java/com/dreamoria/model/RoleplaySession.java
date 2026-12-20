@@ -52,4 +52,5 @@ public class RoleplaySession {
     public void setStatus(String status) { this.status = status; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
+    public void touch() { this.updatedAt = LocalDateTime.now(); }
 }
