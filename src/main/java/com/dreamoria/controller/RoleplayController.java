@@ -51,8 +51,8 @@ public class RoleplayController {
         this.geminiApiKey = geminiApiKey == null ? "" : geminiApiKey.trim();
         this.openAiModel = openAiModel;
         this.geminiModel = geminiModel;
-        this.openAiClient = RestClient.builder().baseUrl(openAiBaseUrl).build();
-        this.geminiClient = RestClient.builder().baseUrl(geminiBaseUrl).build();
+        this.openAiClient = RestClient.builder().baseUrl(withTrailingSlash(openAiBaseUrl)).build();
+        this.geminiClient = RestClient.builder().baseUrl(withTrailingSlash(geminiBaseUrl)).build();
     }
 
     @GetMapping("/ai-config")
@@ -195,6 +195,11 @@ public class RoleplayController {
 
     private void append(StringBuilder b, String label, String value) {
         if (value != null && !value.isBlank()) b.append("\n").append(label).append(": ").append(value);
+    }
+    private String withTrailingSlash(String value) {
+        String base = value == null ? "" : value.trim();
+        if (base.isBlank()) throw new IllegalArgumentException("AI provider base URL is missing.");
+        return base.endsWith("/") ? base : base + "/";
     }
     private String safe(String value) { return value == null || value.isBlank() ? "the character" : value; }
     private String safeProviderError(String value) {
