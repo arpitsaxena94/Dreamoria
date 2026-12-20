@@ -165,7 +165,7 @@ public class RoleplayController {
             return ResponseEntity.ok(Map.of("userMessage", userMessage, "assistantMessage", assistantMessage));
         } catch (RestClientException | IllegalStateException ex) {
             String diagnostic = ex instanceof HttpStatusCodeException http
-                    ? "HTTP " + http.getStatusCode().value()
+                    ? "HTTP " + http.getStatusCode().value() + (http.getResponseBodyAsString().isBlank() ? "" : ": " + safeProviderError(http.getResponseBodyAsString()))
                     : ex.getClass().getSimpleName() + ": " + safe(ex.getMessage());
             log.warn("Roleplay AI request failed for provider {}: {}", provider, diagnostic);
             Map<String, Object> result = new LinkedHashMap<>();
@@ -197,6 +197,10 @@ public class RoleplayController {
         if (value != null && !value.isBlank()) b.append("\n").append(label).append(": ").append(value);
     }
     private String safe(String value) { return value == null || value.isBlank() ? "the character" : value; }
+    private String safeProviderError(String value) {
+        String cleaned = value == null ? "" : value.replaceAll("[\\r\\n\\t]+", " ").replaceAll("\\s{2,}", " ").trim();
+        return cleaned.length() > 500 ? cleaned.substring(0, 500) : cleaned;
+    }
     private String string(Object value) { return value == null ? "" : String.valueOf(value).trim(); }
     private Long number(Object value) {
         try { return value == null ? null : Long.valueOf(String.valueOf(value)); }
