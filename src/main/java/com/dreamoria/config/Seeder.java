@@ -123,8 +123,9 @@ public class Seeder {
         c.setRole(title);
         c.setIcon(icon);
         c.setWorldId(world.getId());
-        c.setRace(identity);
-        c.setAge(identity);
+        String[] identityParts = identity.split(" • ");
+        c.setRace(identityParts.length > 0 ? identityParts[0] : "Fantasy");
+        c.setAge(identityParts.length > 1 ? identityParts[1] : "Adult");
         c.setGender("Female");
         c.setPronouns("she/her");
         c.setCategory("Original Character");
