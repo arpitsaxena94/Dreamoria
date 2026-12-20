@@ -18,6 +18,7 @@
   `;
   document.head.appendChild(style);
   document.querySelector('header')?.remove();
+  document.querySelector('footer')?.remove();
   document.querySelector('.head')?.remove();
   const header = document.createElement('header');
   header.className = 'dream-shell-header';
