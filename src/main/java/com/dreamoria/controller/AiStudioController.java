@@ -72,8 +72,10 @@ public class AiStudioController {
             ? stringKeyMap(map) : Map.of();
         String systemPrompt = systemPrompt(type);
         String userPrompt = "User request:\n" + request + "\n\nExisting form data (use as context, improve it; do not discard useful facts):\n"
-            + safeJson(context) + "\n\nReturn ONLY one valid JSON object. Do not use markdown fences or add commentary. "
-            + "Use only the allowed keys: " + allowedKeys(type) + ". Use strings for long text fields.";
+            + safeJson(context) + ("chat".equals(type)
+                ? "\n\nReply naturally in the user's language. Do not return JSON unless the user explicitly asks for it."
+                : "\n\nReturn ONLY one valid JSON object. Do not use markdown fences or add commentary. "
+                    + "Use only the allowed keys: " + allowedKeys(type) + ". Use strings for long text fields.");
         try {
             Map<String, Object> payload = new LinkedHashMap<>();
             payload.put("model", model);
