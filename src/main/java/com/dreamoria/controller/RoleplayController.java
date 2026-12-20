@@ -170,7 +170,8 @@ public class RoleplayController {
             String answer = generateText(provider,
                 "Suggest exactly 3 distinct next actions for the USER in this roleplay. Each must be short, actionable, preserve continuity, and lead to a different story direction. Return only a JSON array of 3 strings, no markdown.",
                 transcript.toString());
-            JsonNode json = new com.fasterxml.jackson.databind.ObjectMapper().readTree(answer);
+            String cleanAnswer = answer.replaceAll("^\\s*\\`\\`\\`(?:json)?\\s*", "").replaceAll("\\s*\\`\\`\\`\\s*$", "").trim();
+            JsonNode json = new com.fasterxml.jackson.databind.ObjectMapper().readTree(cleanAnswer);
             List<String> choices = new ArrayList<>();
             if (json.isArray()) for (JsonNode item : json) if (item.isTextual() && !item.asText().isBlank()) choices.add(item.asText());
             if (choices.size() != 3) throw new IllegalStateException("The AI did not return three valid story choices. Try again.");
@@ -261,6 +262,21 @@ public class RoleplayController {
 
             RoleplayMessage assistantMessage = messages.save(new RoleplayMessage(id, "ASSISTANT", reply));
             session.setStatus("ACTIVE");
+            // Refresh continuity memory every 12 messages without interrupting a successful RP reply.
+            if (history.size() >= 12 && history.size() % 12 == 0) {
+                try {
+                    StringBuilder recent = new StringBuilder();
+                    int memoryStart = Math.max(0, history.size() - 12);
+                    for (int i = memoryStart; i < history.size(); i++)
+                        recent.append(history.get(i).getRole()).append(": ").append(history.get(i).getContent()).append("\n");
+                    String updatedMemory = generateText(provider,
+                        "Update the persistent continuity memory for this roleplay. Merge the existing memory with the new events. Preserve names, relationships, promises, secrets, injuries, items, world rules and unresolved plot threads. Remove obsolete contradictions, do not invent facts, keep it concise (under 1800 characters), and use the conversation language. Return only the updated memory.",
+                        "Existing memory:\n" + safeText(session.getStoryMemory()) + "\n\nNew conversation:\n" + recent);
+                    session.setStoryMemory(updatedMemory.length() > 12000 ? updatedMemory.substring(0, 12000) : updatedMemory);
+                } catch (RuntimeException memoryError) {
+                    log.info("Automatic story memory refresh skipped for session {}: {}", id, safe(memoryError.getMessage()));
+                }
+            }
             session.touch();
             sessions.save(session);
             return ResponseEntity.ok(Map.of("userMessage", userMessage, "assistantMessage", assistantMessage));
