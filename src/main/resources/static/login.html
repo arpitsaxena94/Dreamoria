@@ -6,5 +6,5 @@
 <script>
 const form=document.getElementById('loginForm'),msg=document.getElementById('message'),btn=document.getElementById('submit');
 fetch('/api/auth/status').then(r=>r.json()).then(s=>{if(s.authenticated)location.replace('/')}).catch(()=>{});
-form.addEventListener('submit',async e=>{e.preventDefault();msg.textContent='Signing in…';btn.disabled=true;try{const r=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:form.username.value,password:form.password.value})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Sign in failed');location.replace('/')}catch(err){msg.textContent=err.message}finally{btn.disabled=false}});
+form.addEventListener('submit',async e=>{e.preventDefault();msg.textContent='Signing in…';btn.disabled=true;try{const r=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:document.getElementById('username').value,password:document.getElementById('password').value})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Sign in failed');location.replace('/')}catch(err){msg.textContent=err.message}finally{btn.disabled=false}});
 </script></body></html>
