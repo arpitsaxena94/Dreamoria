@@ -3,9 +3,11 @@ package com.dreamoria.controller;
 import com.dreamoria.model.CharacterProfile;
 import com.dreamoria.model.RoleplayMessage;
 import com.dreamoria.model.RoleplaySession;
+import com.dreamoria.model.RoleplayTrail;
 import com.dreamoria.repo.CharacterRepository;
 import com.dreamoria.repo.RoleplayMessageRepository;
 import com.dreamoria.repo.RoleplaySessionRepository;
+import com.dreamoria.repo.RoleplayTrailRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -27,6 +29,7 @@ public class RoleplayController {
     private final CharacterRepository characters;
     private final RoleplaySessionRepository sessions;
     private final RoleplayMessageRepository messages;
+    private final RoleplayTrailRepository trails;
     private final RestClient openAiClient;
     private final RestClient geminiClient;
     private final String openAiApiKey;
@@ -38,6 +41,7 @@ public class RoleplayController {
             CharacterRepository characters,
             RoleplaySessionRepository sessions,
             RoleplayMessageRepository messages,
+            RoleplayTrailRepository trails,
             @Value("${dreamoria.ai.openai.base-url:https://api.openai.com/v1}") String openAiBaseUrl,
             @Value("${dreamoria.ai.openai.api-key:}") String openAiApiKey,
             @Value("${dreamoria.ai.openai.model:gpt-4o-mini}") String openAiModel,
@@ -47,6 +51,7 @@ public class RoleplayController {
         this.characters = characters;
         this.sessions = sessions;
         this.messages = messages;
+        this.trails = trails;
         this.openAiApiKey = openAiApiKey == null ? "" : openAiApiKey.trim();
         this.geminiApiKey = geminiApiKey == null ? "" : geminiApiKey.trim();
         this.openAiModel = openAiModel;
@@ -102,6 +107,35 @@ public class RoleplayController {
         if (!sessions.existsById(id)) return ResponseEntity.notFound().build();
         messages.deleteBySessionId(id);
         sessions.deleteById(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/sessions/{id}/trails")
+    public ResponseEntity<?> getTrails(@PathVariable Long id) {
+        if (!sessions.existsById(id)) return ResponseEntity.notFound().build();
+        return ResponseEntity.ok(trails.findBySessionIdOrderByCreatedAtDesc(id));
+    }
+
+    @PostMapping("/sessions/{id}/trails")
+    public ResponseEntity<?> createTrail(@PathVariable Long id, @RequestBody Map<String, String> body) {
+        if (!sessions.existsById(id)) return ResponseEntity.notFound().build();
+        String title = string(body.get("title"));
+        String content = string(body.get("content"));
+        String type = string(body.get("type")).toUpperCase(Locale.ROOT);
+        if (title.isBlank()) title = "Story milestone";
+        if (content.isBlank()) return ResponseEntity.badRequest().body(Map.of("error", "Add a note or story moment."));
+        if (title.length() > 160) title = title.substring(0, 160);
+        if (content.length() > 8000) content = content.substring(0, 8000);
+        if (!Set.of("MILESTONE", "PLOT_TWIST", "CHARACTER", "NOTE").contains(type)) type = "MILESTONE";
+        return ResponseEntity.status(HttpStatus.CREATED).body(trails.save(new RoleplayTrail(id, title, content, type)));
+    }
+
+    @DeleteMapping("/sessions/{id}/trails/{trailId}")
+    public ResponseEntity<Void> deleteTrail(@PathVariable Long id, @PathVariable Long trailId) {
+        if (!sessions.existsById(id)) return ResponseEntity.notFound().build();
+        Optional<RoleplayTrail> trail = trails.findById(trailId);
+        if (trail.isEmpty() || !id.equals(trail.get().getSessionId())) return ResponseEntity.notFound().build();
+        trails.deleteById(trailId);
         return ResponseEntity.noContent().build();
     }
 
