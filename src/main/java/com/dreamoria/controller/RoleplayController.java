@@ -130,6 +130,7 @@ public class RoleplayController {
 
             RoleplayMessage assistantMessage = messages.save(new RoleplayMessage(id, "ASSISTANT", reply));
             session.setStatus("ACTIVE");
+            session.touch();
             sessions.save(session);
             return ResponseEntity.ok(Map.of("userMessage", userMessage, "assistantMessage", assistantMessage));
         } catch (RestClientException | IllegalStateException ex) {
