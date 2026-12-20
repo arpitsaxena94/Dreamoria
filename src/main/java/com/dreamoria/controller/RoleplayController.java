@@ -23,23 +23,43 @@ public class RoleplayController {
     private final CharacterRepository characters;
     private final RoleplaySessionRepository sessions;
     private final RoleplayMessageRepository messages;
-    private final RestClient aiClient;
-    private final String aiApiKey;
-    private final String aiModel;
+    private final RestClient openAiClient;
+    private final RestClient geminiClient;
+    private final String openAiApiKey;
+    private final String geminiApiKey;
+    private final String openAiModel;
+    private final String geminiModel;
 
     public RoleplayController(
             CharacterRepository characters,
             RoleplaySessionRepository sessions,
             RoleplayMessageRepository messages,
-            @Value("${dreamoria.ai.base-url:https://api.openai.com/v1}") String aiBaseUrl,
-            @Value("${dreamoria.ai.api-key:}") String aiApiKey,
-            @Value("${dreamoria.ai.model:gpt-4o-mini}") String aiModel) {
+            @Value("${dreamoria.ai.openai.base-url:https://api.openai.com/v1}") String openAiBaseUrl,
+            @Value("${dreamoria.ai.openai.api-key:}") String openAiApiKey,
+            @Value("${dreamoria.ai.openai.model:gpt-4o-mini}") String openAiModel,
+            @Value("${dreamoria.ai.gemini.base-url:https://generativelanguage.googleapis.com/v1beta/openai}") String geminiBaseUrl,
+            @Value("${dreamoria.ai.gemini.api-key:}") String geminiApiKey,
+            @Value("${dreamoria.ai.gemini.model:gemini-2.5-flash}") String geminiModel) {
         this.characters = characters;
         this.sessions = sessions;
         this.messages = messages;
-        this.aiApiKey = aiApiKey == null ? "" : aiApiKey.trim();
-        this.aiModel = aiModel;
-        this.aiClient = RestClient.builder().baseUrl(aiBaseUrl).build();
+        this.openAiApiKey = openAiApiKey == null ? "" : openAiApiKey.trim();
+        this.geminiApiKey = geminiApiKey == null ? "" : geminiApiKey.trim();
+        this.openAiModel = openAiModel;
+        this.geminiModel = geminiModel;
+        this.openAiClient = RestClient.builder().baseUrl(openAiBaseUrl).build();
+        this.geminiClient = RestClient.builder().baseUrl(geminiBaseUrl).build();
+    }
+
+    @GetMapping("/ai-config")
+    public Map<String, Object> aiConfig() {
+        return Map.of(
+            "defaultProvider", "gemini",
+            "providers", Map.of(
+                "gemini", Map.of("configured", !geminiApiKey.isBlank(), "model", geminiModel),
+                "openai", Map.of("configured", !openAiApiKey.isBlank(), "model", openAiModel)
+            )
+        );
     }
 
     @GetMapping("/sessions")
@@ -97,10 +117,14 @@ public class RoleplayController {
         RoleplayMessage userMessage = messages.save(new RoleplayMessage(id, "USER", content));
         session.touch();
         sessions.save(session);
-        if (aiApiKey.isBlank()) {
+        String provider = "openai".equalsIgnoreCase(body.getOrDefault("provider", "gemini")) ? "openai" : "gemini";
+        String selectedKey = "gemini".equals(provider) ? geminiApiKey : openAiApiKey;
+        String selectedModel = "gemini".equals(provider) ? geminiModel : openAiModel;
+        RestClient selectedClient = "gemini".equals(provider) ? geminiClient : openAiClient;
+        if (selectedKey.isBlank()) {
             Map<String, Object> result = new LinkedHashMap<>();
             result.put("savedMessage", userMessage);
-            result.put("error", "Roleplay message saved, but AI is not configured. Add DREAMORIA_AI_API_KEY in the server environment to enable character replies.");
+            result.put("error", "The " + provider + " API key is not configured on Dreamoria yet. Add " + ("gemini".equals(provider) ? "GEMINI_API_KEY" : "OPENAI_API_KEY") + " in Render Environment.");
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(result);
         }
 
@@ -116,12 +140,12 @@ public class RoleplayController {
             }
 
             Map<String, Object> request = new LinkedHashMap<>();
-            request.put("model", aiModel);
+            request.put("model", selectedModel);
             request.put("messages", promptMessages);
             request.put("temperature", 0.85);
-            JsonNode response = aiClient.post()
+            JsonNode response = selectedClient.post()
                     .uri("/chat/completions")
-                    .header("Authorization", "Bearer " + aiApiKey)
+                    .header("Authorization", "Bearer " + selectedKey)
                     .header("Content-Type", "application/json")
                     .body(request)
                     .retrieve()
