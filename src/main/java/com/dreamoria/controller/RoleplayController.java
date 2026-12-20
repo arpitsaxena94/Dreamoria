@@ -93,6 +93,13 @@ public class RoleplayController {
         session.setCharacterId(characterId);
         session.setTitle(title);
         session.setScenario(scenario);
+        Object castValue = body.get("characterIds");
+        if (castValue instanceof Collection<?> cast) {
+            LinkedHashSet<Long> ids = new LinkedHashSet<>();
+            ids.add(characterId);
+            for (Object item : cast) { Long castId = number(item); if (castId != null && characters.existsById(castId)) ids.add(castId); }
+            session.setCastCharacterIds(ids.stream().map(String::valueOf).collect(java.util.stream.Collectors.joining(",")));
+        } else session.setCastCharacterIds(String.valueOf(characterId));
         return ResponseEntity.status(HttpStatus.CREATED).body(sessions.save(session));
     }
 
@@ -111,6 +118,65 @@ public class RoleplayController {
         return ResponseEntity.noContent().build();
     }
 
+
+    @GetMapping("/sessions/{id}/memory")
+    public ResponseEntity<?> getMemory(@PathVariable Long id) {
+        return sessions.findById(id).<ResponseEntity<?>>map(s -> ResponseEntity.ok(Map.of(
+            "summary", safeText(s.getStorySummary()), "memory", safeText(s.getStoryMemory()),
+            "characterIds", safeText(s.getCastCharacterIds())
+        ))).orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @PutMapping("/sessions/{id}/memory")
+    public ResponseEntity<?> saveMemory(@PathVariable Long id, @RequestBody Map<String, String> body) {
+        Optional<RoleplaySession> found = sessions.findById(id);
+        if (found.isEmpty()) return ResponseEntity.notFound().build();
+        RoleplaySession s = found.get();
+        String summary = string(body.get("summary")), memory = string(body.get("memory"));
+        if (summary.length() > 12000 || memory.length() > 12000)
+            return ResponseEntity.badRequest().body(Map.of("error", "Summary and memory must each be under 12,000 characters."));
+        s.setStorySummary(summary); s.setStoryMemory(memory); s.touch();
+        return ResponseEntity.ok(sessions.save(s));
+    }
+
+    @PostMapping("/sessions/{id}/summary")
+    public ResponseEntity<?> generateSummary(@PathVariable Long id, @RequestBody Map<String, String> body) {
+        Optional<RoleplaySession> found = sessions.findById(id);
+        if (found.isEmpty()) return ResponseEntity.notFound().build();
+        String provider = "openai".equalsIgnoreCase(body.getOrDefault("provider", "gemini")) ? "openai" : "gemini";
+        List<RoleplayMessage> history = messages.findBySessionIdOrderByCreatedAtAsc(id);
+        if (history.isEmpty()) return ResponseEntity.badRequest().body(Map.of("error", "Send a few roleplay messages before generating a recap."));
+        StringBuilder transcript = new StringBuilder();
+        int start = Math.max(0, history.size() - 100);
+        for (int i = start; i < history.size(); i++) transcript.append(history.get(i).getRole()).append(": ").append(history.get(i).getContent()).append("\n");
+        try {
+            String summary = generateText(provider,
+                "You are a continuity editor for an ongoing roleplay. Create a concise recap with current situation, key events in order, character relationships and changes, unresolved conflicts, current location and where the scene paused. Do not invent facts. Use the conversation language. Return only the recap.",
+                transcript.toString());
+            RoleplaySession s = found.get(); s.setStorySummary(summary); s.touch(); sessions.save(s);
+            return ResponseEntity.ok(Map.of("summary", summary));
+        } catch (RuntimeException ex) { return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(Map.of("error", safe(ex.getMessage()))); }
+    }
+
+    @PostMapping("/sessions/{id}/branches")
+    public ResponseEntity<?> suggestBranches(@PathVariable Long id, @RequestBody Map<String, String> body) {
+        if (!sessions.existsById(id)) return ResponseEntity.notFound().build();
+        String provider = "openai".equalsIgnoreCase(body.getOrDefault("provider", "gemini")) ? "openai" : "gemini";
+        List<RoleplayMessage> history = messages.findBySessionIdOrderByCreatedAtAsc(id);
+        StringBuilder transcript = new StringBuilder();
+        int start = Math.max(0, history.size() - 18);
+        for (int i = start; i < history.size(); i++) transcript.append(history.get(i).getRole()).append(": ").append(history.get(i).getContent()).append("\n");
+        try {
+            String answer = generateText(provider,
+                "Suggest exactly 3 distinct next actions for the USER in this roleplay. Each must be short, actionable, preserve continuity, and lead to a different story direction. Return only a JSON array of 3 strings, no markdown.",
+                transcript.toString());
+            JsonNode json = new com.fasterxml.jackson.databind.ObjectMapper().readTree(answer);
+            List<String> choices = new ArrayList<>();
+            if (json.isArray()) for (JsonNode item : json) if (item.isTextual() && !item.asText().isBlank()) choices.add(item.asText());
+            if (choices.size() != 3) throw new IllegalStateException("The AI did not return three valid story choices. Try again.");
+            return ResponseEntity.ok(Map.of("choices", choices));
+        } catch (Exception ex) { return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(Map.of("error", safe(ex.getMessage()))); }
+    }
     @GetMapping("/sessions/{id}/trails")
     public ResponseEntity<?> getTrails(@PathVariable Long id) {
         if (!sessions.existsById(id)) return ResponseEntity.notFound().build();
@@ -212,21 +278,45 @@ public class RoleplayController {
 
     private String buildCharacterPrompt(CharacterProfile c, RoleplaySession s) {
         StringBuilder prompt = new StringBuilder();
-        prompt.append("You are roleplaying as ").append(safe(c.getName())).append(" in Dreamoria. ")
-              .append("Stay in character, maintain continuity, respond naturally, and do not describe yourself as an AI. ")
-              .append("Use first-person dialogue and vivid but concise scene narration where appropriate. ")
-              .append("Never control the user's character, thoughts, or decisions. ");
-        append(prompt, "Role", c.getRole());
-        append(prompt, "Personality", c.getPersonality());
-        append(prompt, "Biography", c.getBio());
-        append(prompt, "Backstory", c.getBackstory());
-        append(prompt, "Abilities", c.getAbilities());
-        append(prompt, "Traits", c.getTraits());
+        prompt.append("You are roleplaying in Dreamoria as a cast of fictional characters. Stay in character, maintain continuity, respond naturally, and never describe yourself as an AI. Use vivid but concise scene narration and dialogue. Never control the user's character, thoughts, words, or decisions. ");
+        appendCharacter(prompt, c, "Primary character");
+        if (s.getCastCharacterIds() != null) for (String raw : s.getCastCharacterIds().split(",")) {
+            Long castId = number(raw);
+            if (castId != null && !castId.equals(c.getId()))
+                characters.findById(castId).ifPresent(extra -> appendCharacter(prompt, extra, "Additional cast member"));
+        }
         append(prompt, "World setting", c.getSetting());
         append(prompt, "Scenario", s.getScenario());
-        prompt.append("\nKeep replies engaging, usually 1–3 short paragraphs. Match the user's language.");
+        append(prompt, "Previous story recap", s.getStorySummary());
+        append(prompt, "Persistent story memory and continuity facts", s.getStoryMemory());
+        prompt.append("\nIn group scenes, distinguish each character's voice and personality. Do not make every character speak in every reply. Keep replies engaging, usually 1–3 short paragraphs. Match the user's language.");
         return prompt.toString();
     }
+
+    private void appendCharacter(StringBuilder prompt, CharacterProfile c, String label) {
+        prompt.append("\n\n").append(label).append(": ").append(safe(c.getName()));
+        append(prompt, "Role", c.getRole()); append(prompt, "Personality", c.getPersonality());
+        append(prompt, "Biography", c.getBio()); append(prompt, "Backstory", c.getBackstory());
+        append(prompt, "Abilities", c.getAbilities()); append(prompt, "Traits", c.getTraits());
+    }
+
+    private String generateText(String provider, String system, String user) {
+        String key = "gemini".equals(provider) ? geminiApiKey : openAiApiKey;
+        String model = "gemini".equals(provider) ? geminiModel : openAiModel;
+        RestClient client = "gemini".equals(provider) ? geminiClient : openAiClient;
+        if (key.isBlank()) throw new IllegalStateException(provider + " API key is not configured.");
+        Map<String, Object> request = new LinkedHashMap<>();
+        request.put("model", model); request.put("temperature", 0.65);
+        request.put("messages", List.of(Map.of("role", "system", "content", system), Map.of("role", "user", "content", user)));
+        JsonNode response = client.post().uri("chat/completions")
+            .header("Authorization", "Bearer " + key).header("Content-Type", "application/json")
+            .body(request).retrieve().body(JsonNode.class);
+        String result = response == null ? "" : response.path("choices").path(0).path("message").path("content").asText("").trim();
+        if (result.isBlank()) throw new IllegalStateException("AI provider returned an empty response.");
+        return result;
+    }
+
+    private String safeText(String value) { return value == null ? "" : value; }
 
     private void append(StringBuilder b, String label, String value) {
         if (value != null && !value.isBlank()) b.append("\n").append(label).append(": ").append(value);
