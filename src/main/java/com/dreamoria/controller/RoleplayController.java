@@ -95,6 +95,8 @@ public class RoleplayController {
         if (character == null) return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", "The linked character no longer exists."));
 
         RoleplayMessage userMessage = messages.save(new RoleplayMessage(id, "USER", content));
+        session.touch();
+        sessions.save(session);
         if (aiApiKey.isBlank()) {
             Map<String, Object> result = new LinkedHashMap<>();
             result.put("savedMessage", userMessage);
