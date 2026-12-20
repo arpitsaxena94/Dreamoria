@@ -8,11 +8,11 @@ services:
     healthCheckPath: /api/health
     autoDeployTrigger: commit
     envVars:
-      - key: SPRING_DATASOURCE_URL
+      - key: DB_URL
         sync: false
-      - key: SPRING_DATASOURCE_USERNAME
+      - key: DB_USERNAME
         sync: false
-      - key: SPRING_DATASOURCE_PASSWORD
+      - key: DB_PASSWORD
         sync: false
       - key: DREAMORIA_OWNER_USERNAME
         sync: false
