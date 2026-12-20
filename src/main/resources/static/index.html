@@ -164,6 +164,39 @@ body{background:var(--wm-bg);color:#fff9ef;font:15px Arial,sans-serif}
 }
 @media(max-width:360px){.wm-grid{grid-template-columns:1fr}.wm-stats{grid-template-columns:1fr 1fr}.wm-stats .wm-stat:last-child{grid-column:1/-1}}
 
+
+/* Customisable home widget dashboard */
+.widget-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:4px 0 16px}
+.widget-toolbar h2{margin:0;color:#f4d28b;font:24px Georgia,serif}
+.widget-manage{border:1px solid #e8c27b88;background:#40385e;color:#fff9ef;border-radius:10px;padding:10px 14px;font-weight:bold;cursor:pointer;min-height:44px}
+.widget-manage:hover{background:#e8c27b;color:#302342}
+.widget-library{display:none;background:#1d1a35;border:1px solid #e8c27b66;border-radius:14px;padding:14px;margin:0 0 18px}
+.widget-library.open{display:block}
+.widget-library-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.widget-option{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#25213f;border:1px solid #ffffff20;border-radius:11px;padding:12px}
+.widget-option strong{display:block;color:#f4d28b}.widget-option small{color:#c9b8ff}
+.widget-toggle{width:38px;height:38px;min-height:38px;border:0;border-radius:50%;background:#e8c27b;color:#302342;font-size:24px;font-weight:bold;cursor:pointer;flex:0 0 auto}
+.widget-toggle.remove{background:#6b3545;color:#fff}
+.home-widgets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.home-widget{min-width:0;background:#25213f;border:1px solid #ffffff20;border-radius:16px;padding:16px;box-shadow:0 8px 24px #0002}
+.home-widget.full{grid-column:1/-1}
+.home-widget-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.home-widget-head h2{font:22px Georgia,serif;color:#f4d28b;margin:0}
+.home-widget-head a{color:#e8c27b;text-decoration:none;font-size:12px;font-weight:bold}
+.home-widget-body{min-width:0}
+.widget-list{display:grid;gap:9px}
+.widget-row{display:flex;align-items:center;gap:11px;padding:10px;border-radius:10px;background:#1d1a35;border:1px solid #ffffff12;min-width:0}
+.widget-row-main{min-width:0;flex:1}.widget-row strong{display:block;color:#f4d28b;overflow-wrap:anywhere}.widget-row small{display:block;color:#c9b8ff;overflow-wrap:anywhere}
+.widget-row p{margin:4px 0 0;color:#d8d1e7;font-size:12px;line-height:1.4}
+.widget-row-icon{width:40px;height:40px;display:grid;place-items:center;border-radius:10px;background:#40385e;font-size:20px;flex:0 0 auto}
+.widget-empty{padding:20px;text-align:center;color:#c9b8ff;border:1px dashed #514875;border-radius:10px}
+.widget-open{display:inline-flex;margin-top:10px;color:#e8c27b;text-decoration:none;font-size:12px;font-weight:bold}
+.widget-character-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:12px}
+.widget-character-grid .portrait{height:170px}
+.widget-character-grid .character{min-height:0}
+.widget-character-grid .cardinfo h3{color:#f4d28b}
+.widget-character-grid .bio{color:#d8d1e7}
+@media(max-width:700px){.home-widgets{grid-template-columns:1fr;gap:11px}.home-widget{padding:13px}.home-widget.full{grid-column:auto}.widget-toolbar h2{font-size:21px}.widget-character-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.widget-character-grid .portrait{height:clamp(130px,38vw,180px)}.widget-character-grid .cardinfo{padding:9px}.widget-character-grid .cardinfo h3{font-size:16px}.widget-character-grid .bio{font-size:11px}}
 </style></head>
 <body>
 <header class="wm-head"><div class="wm-head-inner">
@@ -177,19 +210,10 @@ body{background:var(--wm-bg);color:#fff9ef;font:15px Arial,sans-serif}
 <div class="wm-actions"><a class="wm-action primary" href="#characters">Explore Characters</a><a class="wm-action" href="/admin.html">Open World Manager →</a><a class="wm-action" href="/roleplay.html">Start Roleplay</a></div></div>
 <div class="wm-hero-art" aria-hidden="true">✧</div>
 </section>
-<section class="wm-stats" aria-label="Dreamoria overview">
-<div class="wm-stat"><strong id="homeCharacterCount">—</strong><span>Saved Characters</span></div>
-<div class="wm-stat"><strong id="homeWorldCount">—</strong><span>Created Worlds</span></div>
-<div class="wm-stat"><strong>∞</strong><span>Stories to Create</span></div>
-</section>
-<section class="wm-panel" id="characters">
-<div class="wm-sectionbar"><h2>✦ Character Gallery</h2><a href="/admin.html">Manage characters ↗</a></div>
-<div class="sectionhead" style="display:none"><h2>Character Gallery</h2><span class="count" id="count">Loading profiles…</span></div>
-<div id="gallery" class="grid wm-grid"><div class="wm-empty">Connecting to the Dreamoria realm…</div></div>
-</section>
-<section class="wm-panel"><div class="wm-sectionbar"><h2>✧ Continue Your Journey</h2></div>
-<p class="status" style="color:#c9c2d8">Create and manage worlds, locations, characters, dreamers and your anime character library from one place.</p>
-<div class="wm-actions"><a class="wm-action primary" href="/admin.html">Go to World Manager →</a><a class="wm-action" href="/roleplay.html">Open Roleplay &amp; Chat →</a></div>
+<section class="wm-panel" style="margin-bottom:18px">
+<div class="widget-toolbar"><h2>✦ Your Dreamoria Dashboard</h2><button class="widget-manage" id="manageWidgets" type="button" aria-expanded="false">＋ Add / Manage Widgets</button></div>
+<div class="widget-library" id="widgetLibrary"><div style="color:#c9b8ff;margin-bottom:12px">Choose the sections you want on Home. Use + to add a widget and − to remove it. Your layout is saved on this device.</div><div class="widget-library-grid" id="widgetOptions"></div></div>
+<div class="home-widgets" id="homeWidgets"><div class="widget-empty">Loading your dashboard…</div></div>
 </section>
 </main>
 <footer class="wm-footer">DREAMORIA · Dream • Explore • Conquer</footer>
@@ -203,8 +227,43 @@ function field(title,value,wide=false){if(!value)return '';return '<section clas
 function card(c){const name=esc(c.name||'Unnamed character'),role=esc(c.role||c.archetype||'Dreamoria character'),fullBio=String(c.bio||c.personality||c.backstory||'A new story awaits.'),bio=esc(fullBio.length>145?fullBio.slice(0,145).trimEnd()+'…':fullBio);const art=c.image?'<img loading="lazy" src="'+esc(c.image)+'" alt="'+name+'">':emojiFor(c);return '<article class="character" tabindex="0" role="button" data-id="'+esc(c.id)+'" aria-label="View details for '+name+'"><div class="portrait">'+art+'</div><div class="cardinfo"><h3>'+name+'</h3><div class="role">'+role+'</div><p class="bio">'+bio+'</p><span class="view">VIEW DETAILS →</span></div></article>'}
 function openProfile(c){const name=esc(c.name||'Character');const art=c.image?'<img src="'+esc(c.image)+'" alt="'+name+'">':emojiFor(c);const stats=list(c.stats);const chips=[c.race,c.age,c.gender,c.pronouns,c.category].filter(Boolean).map(x=>'<span class="pill">'+esc(x)+'</span>').join('');$('#profile').innerHTML='<div class="profile"><div class="profileart">'+art+'</div><div class="details"><div class="eyebrow">DREAMORIA CHARACTER PROFILE</div><h2 id="profileName">'+name+'</h2><div class="subtitle">'+esc(c.role||c.archetype||'')+'</div><div class="stats" style="margin-top:14px">'+chips+'</div><div class="detailgrid">'+field('Biography',c.bio,true)+field('Personality',c.personality)+field('Stats',stats)+field('Traits',c.traits)+field('Abilities',c.abilities,true)+field('Ideals',c.ideals)+field('Bonds',c.bonds)+field('Flaws',c.flaws)+field('Quirks',c.quirks)+field('Backstory',c.backstory,true)+field('Visual Profile',c.visualProfile,true)+field('Progression',c.progression,true)+'</div></div></div>';$('#modal').classList.add('open');document.body.style.overflow='hidden'}
 $('#close').addEventListener('click',closeProfile);$('#modal').addEventListener('click',e=>{if(e.target===$('#modal'))closeProfile()});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeProfile()});function closeProfile(){$('#modal').classList.remove('open');document.body.style.overflow=''}
-async function loadCharacters(){const box=$('#gallery');try{const res=await fetch('/api/characters',{headers:{Accept:'application/json'}});if(!res.ok)throw new Error('API returned '+res.status);const data=await res.json();const chars=Array.isArray(data)?data:(data.content||data.characters||[]);$('#count').textContent=chars.length+' characters';const hc=document.getElementById('homeCharacterCount');if(hc)hc.textContent=chars.length;if(!chars.length){box.innerHTML='<div class="empty">No characters found yet. Add characters from the World Manager.</div>';return}box.innerHTML=chars.map(card).join('');box.querySelectorAll('.character').forEach(el=>{const show=()=>{const c=chars.find(x=>String(x.id)===el.dataset.id);if(c)openProfile(c)};el.addEventListener('click',show);el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();show()}})})}catch(err){$('#count').textContent='Connection issue';box.innerHTML='<div class="empty">Could not load characters. Please check that the Dreamoria API is online, then refresh this page.<br><small>'+esc(err.message)+'</small></div>'}}
-loadCharacters();
-(async()=>{try{const r=await fetch('/api/worlds',{headers:{Accept:'application/json'}});if(!r.ok)throw new Error();const d=await r.json();const rows=Array.isArray(d)?d:(d.content||d.worlds||[]);const el=document.getElementById('homeWorldCount');if(el)el.textContent=rows.length;}catch(e){const el=document.getElementById('homeWorldCount');if(el)el.textContent='—';}})();
+
+const HOME_WIDGETS=[
+ {id:'characters',title:'Character Gallery',icon:'🧚',url:'/api/characters',href:'/admin.html',label:'Manage characters',full:true},
+ {id:'worlds',title:'Worlds',icon:'🌌',url:'/api/worlds',href:'/admin.html',label:'Manage worlds'},
+ {id:'locations',title:'Locations',icon:'📍',url:'/api/locations',href:'/admin.html',label:'Manage locations'},
+ {id:'dreamers',title:'Dreamers',icon:'👤',url:'/api/dreamers',href:'/admin.html',label:'Manage dreamers'},
+ {id:'roleplay',title:'Roleplay & Chat',icon:'🎭',href:'/roleplay.html',label:'Open roleplay',action:'Explore your characters and continue their stories.'},
+ {id:'anime',title:'Anime Character Library',icon:'🎌',href:'/admin.html#animeLibrary',label:'Open Anime Library',action:'Discover and import characters from the anime library.'}
+];
+const DEFAULT_HOME_WIDGETS=['characters','worlds','dreamers'];
+let activeHomeWidgets=[];
+function readHomeWidgets(){try{const saved=JSON.parse(localStorage.getItem('dreamoria.home.widgets')||'null');activeHomeWidgets=Array.isArray(saved)?saved.filter(id=>HOME_WIDGETS.some(w=>w.id===id)):DEFAULT_HOME_WIDGETS.slice()}catch(e){activeHomeWidgets=DEFAULT_HOME_WIDGETS.slice()}}
+function saveHomeWidgets(){localStorage.setItem('dreamoria.home.widgets',JSON.stringify(activeHomeWidgets))}
+function renderWidgetOptions(){
+ const box=$('#widgetOptions');box.innerHTML=HOME_WIDGETS.map(w=>{const on=activeHomeWidgets.includes(w.id);return '<div class="widget-option"><div><strong>'+w.icon+' '+esc(w.title)+'</strong><small>'+(on?'Visible on Home':'Hidden from Home')+'</small></div><button class="widget-toggle '+(on?'remove':'')+'" type="button" data-widget="'+w.id+'" aria-label="'+(on?'Remove ':'Add ')+esc(w.title)+'">'+(on?'−':'+')+'</button></div>'}).join('');
+ box.querySelectorAll('[data-widget]').forEach(btn=>btn.addEventListener('click',()=>{const id=btn.dataset.widget;if(activeHomeWidgets.includes(id))activeHomeWidgets=activeHomeWidgets.filter(x=>x!==id);else activeHomeWidgets.push(id);saveHomeWidgets();renderWidgetOptions();renderHomeWidgets()}));
+}
+function widgetShell(w){return '<section class="home-widget '+(w.full?'full':'')+'" id="home-widget-'+w.id+'"><div class="home-widget-head"><h2>'+w.icon+' '+esc(w.title)+'</h2><a href="'+w.href+'">'+esc(w.label)+' ↗</a></div><div class="home-widget-body"><div class="widget-empty">Loading…</div></div></section>'}
+async function fetchWidgetRows(w){const res=await fetch(w.url,{headers:{Accept:'application/json'}});if(!res.ok)throw new Error('API '+res.status);const data=await res.json();return Array.isArray(data)?data:(data.content||data[w.id]||[])}
+function genericWidgetRows(w,rows){
+ if(!rows.length)return '<div class="widget-empty">No '+esc(w.title.toLowerCase())+' yet. Add records from World Manager.</div>';
+ const visible=rows.slice(0,5);
+ return '<div class="widget-list">'+visible.map(x=>{const title=x.name||x.title||x.username||'Untitled';const desc=x.description||x.theme||x.mood||x.username||x.icon||'';return '<div class="widget-row"><div class="widget-row-icon">'+esc(x.icon||w.icon)+'</div><div class="widget-row-main"><strong>'+esc(title)+'</strong><small>'+esc(desc)+'</small></div></div>'}).join('')+'</div>'+(rows.length>5?'<small class="status">'+(rows.length-5)+' more records</small>':'');
+}
+async function renderOneWidget(w){
+ const host=$('#home-widget-'+w.id+' .home-widget-body');if(!host)return;
+ if(w.action){host.innerHTML='<p class="status">'+esc(w.action)+'</p><a class="widget-open" href="'+w.href+'">'+esc(w.label)+' →</a>';return}
+ try{const rows=await fetchWidgetRows(w);if(w.id==='characters'){host.innerHTML=rows.length?'<div class="widget-character-grid">'+rows.slice(0,6).map(card).join('')+'</div>'+(rows.length>6?'<a class="widget-open" href="/admin.html">View all '+rows.length+' characters →</a>':''):'<div class="widget-empty">No characters yet. Add characters from World Manager.</div>';host.querySelectorAll('.character').forEach(el=>{const show=()=>{const c=rows.find(x=>String(x.id)===el.dataset.id);if(c)openProfile(c)};el.addEventListener('click',show);el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();show()}})});return}
+ host.innerHTML=genericWidgetRows(w,rows);
+ }catch(e){host.innerHTML='<div class="widget-empty">Could not load '+esc(w.title)+'. <small>'+esc(e.message)+'</small></div>'}
+}
+function renderHomeWidgets(){
+ const box=$('#homeWidgets');const chosen=HOME_WIDGETS.filter(w=>activeHomeWidgets.includes(w.id));
+ if(!chosen.length){box.innerHTML='<div class="widget-empty" style="grid-column:1/-1">Your Home is empty. Tap “Add / Manage Widgets” and press + to add sections.</div>';return}
+ box.innerHTML=chosen.map(widgetShell).join('');chosen.forEach(renderOneWidget);
+}
+$('#manageWidgets').addEventListener('click',()=>{const lib=$('#widgetLibrary'),open=lib.classList.toggle('open');$('#manageWidgets').setAttribute('aria-expanded',String(open));$('#manageWidgets').textContent=open?'✓ Done':'＋ Add / Manage Widgets';if(open)renderWidgetOptions()});
+readHomeWidgets();renderWidgetOptions();renderHomeWidgets();
 </script><script src="/app-shell.js"></script>
 </body></html>
