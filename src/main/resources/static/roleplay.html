@@ -150,5 +150,6 @@ $('sendButton').onclick=sendMessage;$('messageInput').addEventListener('keydown'
 async function deleteSession(id){if(!confirm('Delete this roleplay session and its messages?'))return;try{await api('/api/roleplay/sessions/'+id,{method:'DELETE'});if(activeSession&&Number(activeSession.id)===id){activeSession=null;activeCharacter=null;$('chatAvatar').textContent='✧';$('chatName').textContent='Dreamoria Roleplay';$('chatSub').textContent='Select a session or create a new story';$('messages').innerHTML='<div class="welcome"><div class="spark">✧</div><h2>Your next story awaits</h2><p>Create a roleplay session with any saved Dreamoria character.</p></div>';$('messageInput').disabled=true;$('sendButton').disabled=true}await loadSessions()}catch(e){alert(e.message)}}
 init();
 </script>
+<script src="/app-shell.js"></script>
 </body>
 </html>
