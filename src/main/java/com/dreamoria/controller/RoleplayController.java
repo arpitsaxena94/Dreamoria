@@ -106,6 +106,7 @@ public class RoleplayController {
     public ResponseEntity<Void> deleteSession(@PathVariable Long id) {
         if (!sessions.existsById(id)) return ResponseEntity.notFound().build();
         messages.deleteBySessionId(id);
+        trails.deleteBySessionId(id);
         sessions.deleteById(id);
         return ResponseEntity.noContent().build();
     }
