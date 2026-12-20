@@ -13,6 +13,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.HttpStatusCodeException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.*;
 
@@ -20,6 +23,7 @@ import java.util.*;
 @RequestMapping("/api/roleplay")
 @CrossOrigin(origins = "*")
 public class RoleplayController {
+    private static final Logger log = LoggerFactory.getLogger(RoleplayController.class);
     private final CharacterRepository characters;
     private final RoleplaySessionRepository sessions;
     private final RoleplayMessageRepository messages;
@@ -144,7 +148,7 @@ public class RoleplayController {
             request.put("messages", promptMessages);
             request.put("temperature", 0.85);
             JsonNode response = selectedClient.post()
-                    .uri("/chat/completions")
+                    .uri("chat/completions")
                     .header("Authorization", "Bearer " + selectedKey)
                     .header("Content-Type", "application/json")
                     .body(request)
@@ -160,9 +164,13 @@ public class RoleplayController {
             sessions.save(session);
             return ResponseEntity.ok(Map.of("userMessage", userMessage, "assistantMessage", assistantMessage));
         } catch (RestClientException | IllegalStateException ex) {
+            String diagnostic = ex instanceof HttpStatusCodeException http
+                    ? "HTTP " + http.getStatusCode().value()
+                    : ex.getClass().getSimpleName() + ": " + safe(ex.getMessage());
+            log.warn("Roleplay AI request failed for provider {}: {}", provider, diagnostic);
             Map<String, Object> result = new LinkedHashMap<>();
             result.put("savedMessage", userMessage);
-            result.put("error", "Your message is saved, but the character could not reply. Check the AI provider settings and try again.");
+            result.put("error", "Your message is saved, but " + provider + " could not reply (" + diagnostic + "). Check the provider key/model and try again.");
             return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(result);
         }
     }
