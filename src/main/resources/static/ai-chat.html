@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17152d"><title>Dreamoria — AI Chat</title>
+<style>
+:root{--bg:#17152d;--panel:#25213f;--panel2:#1d1a35;--gold:#f4d28b;--accent:#e8c27b;--muted:#c9b8ff;--line:#514875}
+*{box-sizing:border-box}body{margin:0;min-height:100dvh;background:var(--bg);color:#fff9ef;font:15px/1.5 Inter,Segoe UI,Arial,sans-serif}
+header{height:64px;padding:0 clamp(14px,4vw,48px);display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--panel);border-bottom:1px solid #ffffff20}
+.brand{font:25px Georgia,serif;letter-spacing:2px;color:var(--gold)}nav{display:flex;gap:8px;flex-wrap:wrap}nav a{color:#fff9ef;text-decoration:none;padding:8px 12px;border-radius:9px;background:#40385e;font-size:13px}
+main{width:min(1050px,calc(100% - 24px));margin:20px auto;height:calc(100dvh - 104px);min-height:450px;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.top{display:flex;align-items:center;gap:12px;padding:15px 18px;border-bottom:1px solid #ffffff20}.orb{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:#40385e;color:var(--gold);font-size:24px}.title{font:22px Georgia,serif;color:var(--gold)}.sub{font-size:12px;color:var(--muted)}.controls{margin-left:auto;display:flex;align-items:center;gap:8px}
+select,button,textarea{font:inherit}select{padding:9px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:#fff9ef}.btn{border:1px solid #75689a;background:#40385e;color:#fff9ef;border-radius:9px;padding:9px 13px;min-height:42px;cursor:pointer;font-weight:650}.btn.primary{background:var(--accent);color:#302342;border-color:var(--accent)}.btn:disabled{opacity:.5;cursor:not-allowed}
+.messages{flex:1;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:12px}.welcome{margin:auto;text-align:center;max-width:520px;color:var(--muted)}.welcome strong{display:block;font:29px Georgia,serif;color:var(--gold);margin-bottom:8px}
+.msg{max-width:min(82%,760px);padding:12px 15px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere}.msg.user{align-self:flex-end;background:#40385e;border:1px solid #75689a;border-bottom-right-radius:4px}.msg.ai{align-self:flex-start;background:var(--panel2);border:1px solid var(--line);border-bottom-left-radius:4px}.who{font-size:10px;letter-spacing:.8px;color:var(--muted);font-weight:bold;margin-bottom:4px}.typing{align-self:flex-start;color:var(--muted);padding:8px 12px}
+.composer{padding:13px;border-top:1px solid #ffffff20;display:flex;gap:10px;align-items:end}.composer textarea{flex:1;min-height:48px;max-height:140px;resize:none;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:#fff9ef;outline:none}.composer textarea:focus{border-color:var(--accent)}.foot{padding:0 15px 10px;color:#a99cbd;font-size:11px}.status{padding:8px 14px;color:var(--gold);font-size:12px;border-top:1px solid #ffffff20}
+@media(max-width:650px){header{height:58px;padding:0 12px}.brand{font-size:20px}nav a{font-size:11px;padding:7px 9px}main{width:100%;height:calc(100dvh - 58px);min-height:0;margin:0;border-radius:0;border-left:0;border-right:0}.top{padding:10px;gap:8px}.title{font-size:18px}.sub{max-width:45vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.controls{gap:5px}.controls select{max-width:108px;padding:8px;font-size:12px}.controls .btn{padding:7px 9px;font-size:11px}.messages{padding:12px 10px}.msg{max-width:90%;font-size:14px}.composer{padding:9px;gap:7px}.composer textarea{font-size:16px;min-height:44px;padding:10px}.composer .btn{min-height:44px;padding:8px 11px}.foot{padding:0 10px 8px}}
+</style>
+</head>
+<body>
+<header><div class="brand">DREAMORIA ✦</div><nav><a href="/">Home</a><a href="/admin.html">World Manager</a><a href="/roleplay.html">Roleplay</a></nav></header>
+<main>
+ <div class="top"><div class="orb">✧</div><div><div class="title">Dreamoria AI Chat</div><div class="sub" id="providerStatus">Connecting to your AI...</div></div>
+  <div class="controls"><select id="provider" aria-label="AI provider"><option value="gemini">Gemini</option><option value="openai">ChatGPT</option></select><button class="btn" id="clear">Clear</button></div>
+ </div>
+ <section class="messages" id="messages"><div class="welcome"><strong>What shall we imagine?</strong>Ask anything, brainstorm a story, develop a character, or explore a world. Your separate Roleplay sessions keep their own character memory.</div></section>
+ <div class="status" id="status" hidden></div>
+ <div class="composer"><textarea id="prompt" rows="1" placeholder="Message Dreamoria AI…"></textarea><button class="btn primary" id="send">Send ↑</button></div>
+ <div class="foot">AI chat is separate from saved Roleplay sessions. Messages in this page stay in this browser tab only.</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);let history=[],busy=false,config=null;
+async function api(url,options={}){const r=await fetch(url,{...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});const t=await r.text();let d=null;try{d=t?JSON.parse(t):null}catch{}if(!r.ok)throw new Error(d?.error||d?.message||t||('HTTP '+r.status));return d}
+function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function render(){const box=$('messages');box.innerHTML=history.length?history.map(m=>'<div class="msg '+(m.role==='user'?'user':'ai')+'"><div class="who">'+(m.role==='user'?'YOU':'DREAMORIA AI')+'</div>'+escapeHtml(m.content)+'</div>').join(''):'<div class="welcome"><strong>What shall we imagine?</strong>Ask anything, brainstorm a story, develop a character, or explore a world. Your separate Roleplay sessions keep their own character memory.</div>';box.scrollTop=box.scrollHeight}
+async function loadConfig(){try{config=await api('/api/ai/status');const p=config.providers||{};$('provider').value=config.defaultProvider||'gemini';$('providerStatus').textContent=Object.entries(p).map(([k,v])=>(k==='gemini'?'Gemini':'ChatGPT')+': '+(v.configured?'ready':'key needed')).join(' · ')}catch(e){$('providerStatus').textContent='AI status unavailable'}}
+async function send(){if(busy)return;const prompt=$('prompt').value.trim();if(!prompt)return;busy=true;$('prompt').value='';history.push({role:'user',content:prompt});render();$('send').disabled=true;$('status').hidden=true;$('messages').insertAdjacentHTML('beforeend','<div class="typing" id="typing">✧ Thinking…</div>');$('messages').scrollTop=$('messages').scrollHeight;try{const result=await api('/api/ai/generate',{method:'POST',body:JSON.stringify({type:'chat',provider:$('provider').value,prompt,context:{conversation:history.slice(-16)}})});$('typing')?.remove();history.push({role:'assistant',content:result.reply||'I could not generate a reply.'});render()}catch(e){$('typing')?.remove();$('status').textContent=e.message;$('status').hidden=false;render()}finally{busy=false;$('send').disabled=false;$('prompt').focus()}}
+$('send').onclick=send;$('prompt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});$('prompt').addEventListener('input',e=>{e.target.style.height='auto';e.target.style.height=Math.min(e.target.scrollHeight,140)+'px'});$('clear').onclick=()=>{history=[];render();$('status').hidden=true};loadConfig();
+</script>
+</body></html>
