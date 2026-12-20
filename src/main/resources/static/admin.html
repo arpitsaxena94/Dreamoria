@@ -124,7 +124,7 @@ input,select,textarea{font-size:16px;max-width:100%;min-width:0}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}}
 
 .backstory-block{border-top:1px solid #ffffff20;padding-top:9px}.backstory-preview{margin:5px 0 8px;color:#d8d1e7}.backstory-full{margin-top:9px;padding:11px;border-radius:9px;background:#17152d;border:1px solid #ffffff20;white-space:pre-wrap;line-height:1.55;color:#eee7f7}.backstory-toggle{min-height:36px!important;padding:7px 12px!important;color:#f4d28b!important;border:1px solid #e8c27b66!important}
-</style>
+\n.ai-form-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.ai-form-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ai-form-actions select{min-height:40px;border:1px solid #514875;border-radius:9px;background:#17152d;color:#fff9ef;padding:8px}.ai-form-status{color:#c9b8ff;font-size:12px;margin:5px 0 14px}\n</style>
 </head>
 <body>
 <div class="head" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">DREAMORIA ✦ WORLD MANAGER <a href="/roleplay.html" style="color:#f4d28b;text-decoration:none;font-size:14px">🎭 Roleplay &amp; Chat ↗</a></div>
@@ -205,7 +205,7 @@ input,select,textarea{font-size:16px;max-width:100%;min-width:0}
 </section>
 <div class="msg" id="msg" role="status"></div>
 </div></div>
-<div class="modal" id="modal"><form class="box" id="recordForm" onsubmit="save(event)"><h2 id="formtitle">Add record</h2><div id="fields"></div><div class="right"><button type="button" class="btn" onclick="closeForm()">Cancel</button><button type="submit" class="btn gold">Save</button></div></form></div>
+<div class="modal" id="modal"><form class="box" id="recordForm" onsubmit="save(event)"><div class="ai-form-head"><h2 id="formtitle">Add record</h2><div class="ai-form-actions"><select id="aiFormProvider" aria-label="AI provider"><option value="gemini">Gemini</option><option value="openai">ChatGPT</option></select><button type="button" class="btn gold" id="aiFillButton" onclick="aiFillForm()">✦ AI Fill / Improve</button></div></div><p id="aiFormStatus" class="ai-form-status">AI can draft or improve this record. Review the fields before saving.</p><div id="fields"></div><div class="right"><button type="button" class="btn" onclick="closeForm()">Cancel</button><button type="submit" class="btn gold">Save</button></div></form></div>
 <script>
 'use strict';
 const C = {
@@ -395,6 +395,27 @@ function openForm(row={}){
     return `<div class="field"><label for="f_${key}">${esc(label)}</label><input id="f_${key}" name="${key}" type="${kind==='number'?'number':'text'}" value="${esc(value===''?'':value)}" ${required}></div>`;
   }).join('');
   document.getElementById('modal').classList.add('show');
+}
+async function aiFillForm(){
+ const button=document.getElementById('aiFillButton'),status=document.getElementById('aiFormStatus');
+ const prompt=window.prompt('What should Dreamoria AI create or improve? Include genre, tone, details and constraints.','Create a rich, original '+type.slice(0,-1)+' profile that fits the current Dreamoria setting.');
+ if(prompt===null||!prompt.trim())return;
+ const context={};
+ document.querySelectorAll('#fields [name]').forEach(el=>{if(el.value.trim())context[el.name]=el.value.trim();});
+ button.disabled=true;status.textContent='✦ Gemini is creating your '+type.slice(0,-1)+'...';
+ try{
+  const result=await api('/api/ai/generate',{method:'POST',body:JSON.stringify({type:type.slice(0,-1),provider:document.getElementById('aiFormProvider').value,prompt:prompt.trim(),context})});
+  const generated=result.data||{};
+  let applied=0;
+  Object.entries(generated).forEach(([key,value])=>{
+   const field=document.querySelector('#fields [name="'+CSS.escape(key)+'"]');
+   if(!field||value===null||value===undefined)return;
+   field.value=(typeof value==='object')?JSON.stringify(value,null,2):(Array.isArray(value)?value.join(', '):String(value));
+   applied++;
+  });
+  status.textContent='✓ AI draft ready ('+applied+' fields). Review and press Save to store it in Dreamoria.';
+ }catch(error){status.textContent='AI generation failed: '+error.message;}
+ finally{button.disabled=false;}
 }
 function editRecord(id){const row=data.find(x=>Number(x.id)===Number(id));if(row)openForm(row);}
 function closeForm(){document.getElementById('modal').classList.remove('show');}
