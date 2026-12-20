@@ -110,13 +110,89 @@ nav a:hover,.smallbtn:hover{border-color:#e8c27b;background:#40385e}
 .pill{border-color:#514875;color:#fff9ef}
 footer{color:#a99cbd;border-color:#ffffff20}
 
+
+/* Home dashboard rebuilt to follow the World Manager layout */
+:root{--wm-bg:#17152d;--wm-surface:#25213f;--wm-surface2:#1d1a35;--wm-gold:#e8c27b;--wm-muted:#c9b8ff}
+body{background:var(--wm-bg);color:#fff9ef;font:15px Arial,sans-serif}
+.wm-head{position:sticky;top:0;z-index:20;padding:16px clamp(14px,4vw,48px);background:var(--wm-surface);color:#f4d28b;font:bold 24px Georgia;box-shadow:0 5px 24px #0003;border-bottom:1px solid #ffffff18}
+.wm-head-inner{width:min(100%,1320px);margin:auto;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+.wm-brand{display:flex;align-items:center;gap:10px;color:#f4d28b;text-decoration:none;letter-spacing:.5px}
+.wm-brand-mark{font-size:27px;color:var(--wm-gold)}
+.wm-nav{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.wm-nav a{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:9px 13px;border-radius:9px;text-decoration:none;color:#fff9ef;background:#40385e;font-size:13px;font-weight:bold}
+.wm-nav a.active,.wm-nav a:hover{background:var(--wm-gold);color:#302342}
+.wm-wrap{width:min(100% - 32px,1320px);margin:auto;padding:clamp(16px,2.5vw,30px) 0 45px}
+.wm-title{font-size:clamp(24px,3vw,32px);margin:4px 0 6px;color:#f4d28b;font-family:Georgia,serif}
+.wm-subtitle{color:#c9c2d8;margin:0 0 18px;line-height:1.5}
+.wm-panel{background:var(--wm-surface);border:1px solid #ffffff20;border-radius:16px;padding:clamp(14px,2vw,22px);margin:0 0 18px;min-width:0}
+.wm-hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(220px,.8fr);gap:20px;align-items:center;background:linear-gradient(120deg,#302a4e,#25213f 65%,#373052)}
+.wm-kicker{color:var(--wm-gold);font-size:11px;font-weight:bold;letter-spacing:2px;text-transform:uppercase}
+.wm-hero h1{font:clamp(30px,4vw,46px)/1.12 Georgia,serif;color:#f4d28b;margin:9px 0}
+.wm-hero p{color:#d8d1e7;max-width:58ch;margin:0 0 17px}
+.wm-actions{display:flex;gap:9px;flex-wrap:wrap}
+.wm-action{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 15px;border-radius:9px;background:#40385e;color:white;text-decoration:none;font-weight:bold;font-size:13px}
+.wm-action.primary{background:var(--wm-gold);color:#302342}
+.wm-hero-art{min-height:150px;border:1px solid #e8c27b55;border-radius:14px;background:radial-gradient(circle at 50% 30%,#514875,#292543 62%,#1d1a35);display:grid;place-items:center;font-size:70px}
+.wm-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 18px}
+.wm-stat{background:var(--wm-surface);border:1px solid #ffffff20;border-radius:13px;padding:15px}
+.wm-stat strong{display:block;color:#f4d28b;font:26px Georgia,serif}
+.wm-stat span{color:#c9b8ff;font-size:12px}
+.wm-sectionbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:24px 0 13px}
+.wm-sectionbar h2{font:24px Georgia,serif;color:#f4d28b;margin:0}
+.wm-sectionbar a{color:#e8c27b;text-decoration:none;font-size:13px;font-weight:bold}
+.wm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,245px),1fr));gap:14px}
+.wm-grid .character{min-height:0;background:var(--wm-surface2);border:1px solid #ffffff20;border-radius:14px}
+.wm-grid .portrait{height:210px;background:radial-gradient(circle at 50% 35%,#514875,#292543 60%,#17152d)}
+.wm-grid .cardinfo h3{color:#f4d28b}
+.wm-grid .bio{color:#d8d1e7}
+.wm-grid .view{color:#e8c27b}
+.wm-empty{padding:24px;text-align:center;color:#c8bfdc;border:1px dashed #514875;border-radius:12px}
+.wm-footer{text-align:center;color:#a99cbd;padding:22px 12px;border-top:1px solid #ffffff20;font-size:12px}
+@media(max-width:700px){
+ .wm-head{padding:11px 12px}.wm-head-inner{align-items:stretch;gap:9px}
+ .wm-brand{font-size:21px}.wm-brand-mark{font-size:24px}
+ .wm-nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:2px 0 5px}
+ .wm-nav::-webkit-scrollbar{display:none}.wm-nav a{flex:0 0 auto;white-space:nowrap;padding:9px 11px;font-size:12px}
+ .wm-wrap{width:calc(100% - 20px);padding:14px 0 28px}
+ .wm-hero{grid-template-columns:1fr;gap:14px}.wm-hero-art{min-height:105px;font-size:52px}
+ .wm-stats{gap:8px}.wm-stat{padding:11px}.wm-stat strong{font-size:22px}.wm-stat span{font-size:10px}
+ .wm-sectionbar{margin:20px 0 11px}.wm-sectionbar h2{font-size:21px}
+ .wm-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .wm-grid .portrait{height:clamp(140px,40vw,195px)}
+ .wm-grid .cardinfo{padding:10px}.wm-grid .cardinfo h3{font-size:17px}
+ .wm-grid .bio{font-size:11px}
+}
+@media(max-width:360px){.wm-grid{grid-template-columns:1fr}.wm-stats{grid-template-columns:1fr 1fr}.wm-stats .wm-stat:last-child{grid-column:1/-1}}
+
 </style></head>
 <body>
-<header><div class="brand"><span>✧</span><div>DREAMORIA<div style="font:italic 11px Georgia;letter-spacing:2px;color:#a8c9f3">DREAM • EXPLORE • CONQUER</div></div></div><nav><a href="/">Home</a><a href="#characters">Characters</a><a href="/roleplay.html">Roleplay &amp; Chat</a><a href="/admin.html">World Manager ↗</a></nav></header>
-<main><section class="intro"><div class="eyebrow">A world shaped by imagination</div><h1>Meet Your Characters</h1><p>Discover their stories, powers, strengths and secrets.</p></section>
-<section id="characters"><div class="sectionhead"><h2>✦ Character Gallery</h2><span class="count" id="count">Loading profiles…</span></div><div id="gallery" class="grid"><div class="empty">Connecting to the Dreamoria realm…</div></div></section>
-<section class="panel"><h2>✧ Your journey begins here</h2><p class="status">Choose a character to explore their profile. Your existing characters and world data remain managed by Dreamoria.</p><a class="smallbtn" href="/admin.html">Open World Manager →</a></section></main>
-<footer>DREAMORIA · Dream • Explore • Conquer</footer>
+<header class="wm-head"><div class="wm-head-inner">
+<a class="wm-brand" href="/"><span class="wm-brand-mark">✧</span><span>DREAMORIA</span></a>
+<nav class="wm-nav" aria-label="Main navigation">
+<a class="active" href="/">Home</a><a href="#characters">Characters</a><a href="/roleplay.html">Roleplay &amp; Chat</a><a href="/admin.html">World Manager ↗</a>
+</nav></div></header>
+<main class="wm-wrap">
+<section class="wm-panel wm-hero">
+<div><div class="wm-kicker">Dream • Explore • Conquer</div><h1>Welcome to Dreamoria</h1><p>Your creative realm is ready. Explore saved characters, discover their stories, and continue building worlds through the World Manager.</p>
+<div class="wm-actions"><a class="wm-action primary" href="#characters">Explore Characters</a><a class="wm-action" href="/admin.html">Open World Manager →</a><a class="wm-action" href="/roleplay.html">Start Roleplay</a></div></div>
+<div class="wm-hero-art" aria-hidden="true">✧</div>
+</section>
+<section class="wm-stats" aria-label="Dreamoria overview">
+<div class="wm-stat"><strong id="homeCharacterCount">—</strong><span>Saved Characters</span></div>
+<div class="wm-stat"><strong id="homeWorldCount">—</strong><span>Created Worlds</span></div>
+<div class="wm-stat"><strong>∞</strong><span>Stories to Create</span></div>
+</section>
+<section class="wm-panel" id="characters">
+<div class="wm-sectionbar"><h2>✦ Character Gallery</h2><a href="/admin.html">Manage characters ↗</a></div>
+<div class="sectionhead" style="display:none"><h2>Character Gallery</h2><span class="count" id="count">Loading profiles…</span></div>
+<div id="gallery" class="grid wm-grid"><div class="wm-empty">Connecting to the Dreamoria realm…</div></div>
+</section>
+<section class="wm-panel"><div class="wm-sectionbar"><h2>✧ Continue Your Journey</h2></div>
+<p class="status" style="color:#c9c2d8">Create and manage worlds, locations, characters, dreamers and your anime character library from one place.</p>
+<div class="wm-actions"><a class="wm-action primary" href="/admin.html">Go to World Manager →</a><a class="wm-action" href="/roleplay.html">Open Roleplay &amp; Chat →</a></div>
+</section>
+</main>
+<footer class="wm-footer">DREAMORIA · Dream • Explore • Conquer</footer>
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="profileName"><div class="dialog"><button class="close" id="close" aria-label="Close profile">✕ Close</button><div id="profile"></div></div></div>
 <script>
 const $=s=>document.querySelector(s);
@@ -127,6 +203,7 @@ function field(title,value,wide=false){if(!value)return '';return '<section clas
 function card(c){const name=esc(c.name||'Unnamed character'),role=esc(c.role||c.archetype||'Dreamoria character'),bio=esc(c.bio||c.personality||'A new story awaits.');const art=c.image?'<img loading="lazy" src="'+esc(c.image)+'" alt="'+name+'">':emojiFor(c);return '<article class="character" tabindex="0" role="button" data-id="'+esc(c.id)+'" aria-label="View '+name+'"><div class="portrait">'+art+'</div><div class="cardinfo"><h3>'+name+'</h3><div class="role">'+role+'</div><p class="bio">'+bio+'</p><span class="view">VIEW PROFILE →</span></div></article>'}
 function openProfile(c){const name=esc(c.name||'Character');const art=c.image?'<img src="'+esc(c.image)+'" alt="'+name+'">':emojiFor(c);const stats=list(c.stats);const chips=[c.race,c.age,c.gender,c.pronouns,c.category].filter(Boolean).map(x=>'<span class="pill">'+esc(x)+'</span>').join('');$('#profile').innerHTML='<div class="profile"><div class="profileart">'+art+'</div><div class="details"><div class="eyebrow">DREAMORIA CHARACTER PROFILE</div><h2 id="profileName">'+name+'</h2><div class="subtitle">'+esc(c.role||c.archetype||'')+'</div><div class="stats" style="margin-top:14px">'+chips+'</div><div class="detailgrid">'+field('Biography',c.bio,true)+field('Personality',c.personality)+field('Stats',stats)+field('Traits',c.traits)+field('Abilities',c.abilities,true)+field('Ideals',c.ideals)+field('Bonds',c.bonds)+field('Flaws',c.flaws)+field('Quirks',c.quirks)+field('Backstory',c.backstory,true)+field('Visual Profile',c.visualProfile,true)+field('Progression',c.progression,true)+'</div></div></div>';$('#modal').classList.add('open');document.body.style.overflow='hidden'}
 $('#close').addEventListener('click',closeProfile);$('#modal').addEventListener('click',e=>{if(e.target===$('#modal'))closeProfile()});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeProfile()});function closeProfile(){$('#modal').classList.remove('open');document.body.style.overflow=''}
-async function loadCharacters(){const box=$('#gallery');try{const res=await fetch('/api/characters',{headers:{Accept:'application/json'}});if(!res.ok)throw new Error('API returned '+res.status);const data=await res.json();const chars=Array.isArray(data)?data:(data.content||data.characters||[]);$('#count').textContent=chars.length+' characters';if(!chars.length){box.innerHTML='<div class="empty">No characters found yet. Add characters from the World Manager.</div>';return}box.innerHTML=chars.map(card).join('');box.querySelectorAll('.character').forEach(el=>{const show=()=>{const c=chars.find(x=>String(x.id)===el.dataset.id);if(c)openProfile(c)};el.addEventListener('click',show);el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();show()}})})}catch(err){$('#count').textContent='Connection issue';box.innerHTML='<div class="empty">Could not load characters. Please check that the Dreamoria API is online, then refresh this page.<br><small>'+esc(err.message)+'</small></div>'}}
+async function loadCharacters(){const box=$('#gallery');try{const res=await fetch('/api/characters',{headers:{Accept:'application/json'}});if(!res.ok)throw new Error('API returned '+res.status);const data=await res.json();const chars=Array.isArray(data)?data:(data.content||data.characters||[]);$('#count').textContent=chars.length+' characters';const hc=document.getElementById('homeCharacterCount');if(hc)hc.textContent=chars.length;if(!chars.length){box.innerHTML='<div class="empty">No characters found yet. Add characters from the World Manager.</div>';return}box.innerHTML=chars.map(card).join('');box.querySelectorAll('.character').forEach(el=>{const show=()=>{const c=chars.find(x=>String(x.id)===el.dataset.id);if(c)openProfile(c)};el.addEventListener('click',show);el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();show()}})})}catch(err){$('#count').textContent='Connection issue';box.innerHTML='<div class="empty">Could not load characters. Please check that the Dreamoria API is online, then refresh this page.<br><small>'+esc(err.message)+'</small></div>'}}
 loadCharacters();
+(async()=>{try{const r=await fetch('/api/worlds',{headers:{Accept:'application/json'}});if(!r.ok)throw new Error();const d=await r.json();const rows=Array.isArray(d)?d:(d.content||d.worlds||[]);const el=document.getElementById('homeWorldCount');if(el)el.textContent=rows.length;}catch(e){const el=document.getElementById('homeWorldCount');if(el)el.textContent='—';}})();
 </script></body></html>
