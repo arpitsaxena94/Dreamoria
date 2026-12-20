@@ -16,6 +16,75 @@ main{max-width:1450px;margin:auto;padding:34px clamp(14px,3vw,42px) 70px}.intro{
 .modal{position:fixed;inset:0;z-index:20;background:#030817df;display:none;overflow:auto;padding:25px}.modal.open{display:grid;place-items:center}.dialog{width:min(100%,1000px);background:linear-gradient(135deg,#142c58,#09142e);border:1px solid var(--gold);border-radius:20px;box-shadow:0 25px 90px #000b;overflow:hidden;position:relative}.close{position:absolute;right:13px;top:12px;border:1px solid #7898c6;background:#0a1c3b;color:white;border-radius:10px;padding:8px 12px;cursor:pointer;z-index:2}.profile{display:grid;grid-template-columns:minmax(220px,34%) 1fr}.profileart{min-height:490px;background:radial-gradient(circle at 50% 30%,#547bb7,#17264e 65%,#0b142e);display:flex;align-items:center;justify-content:center;font-size:130px}.profileart img{width:100%;height:100%;object-fit:cover}.details{padding:30px}.details h2{font:38px Georgia,serif;color:var(--gold);margin:5px 0}.subtitle{color:#8fc6ff;font-style:italic}.detailgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:20px}.detailbox{background:#ffffff0b;border:1px solid #45618d;border-radius:12px;padding:13px;min-width:0}.detailbox h3{color:#f2d69a;font:18px Georgia,serif;margin:0 0 6px}.detailbox p{white-space:pre-wrap;color:#d1def3;margin:0;font-size:14px;overflow-wrap:anywhere}.wide{grid-column:1/-1}.stats{display:flex;gap:8px;flex-wrap:wrap}.pill{border:1px solid #5276a8;border-radius:20px;padding:5px 10px;color:#d9eaff;font-size:12px}
 footer{text-align:center;color:#8298bd;padding:25px;border-top:1px solid #ffffff18;font-size:13px}
 @media(max-width:700px){header{align-items:flex-start;gap:10px;flex-direction:column}.profile{grid-template-columns:1fr}.profileart{min-height:260px;max-height:320px}.details{padding:20px}.detailgrid{grid-template-columns:1fr}.wide{grid-column:auto}.modal{padding:10px}.sectionhead h2{font-size:25px}}
+
+/* Dreamoria app-wide responsive ergonomics */
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding-top:84px}
+body{min-width:320px;overflow-x:hidden;padding-bottom:env(safe-area-inset-bottom)}
+button,a,.character{ -webkit-tap-highlight-color:transparent;touch-action:manipulation}
+a:focus-visible,button:focus-visible,.character:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+button{min-height:44px}
+header{gap:12px;flex-wrap:wrap}
+nav{align-items:center;justify-content:flex-end}
+nav a{min-height:42px;display:inline-flex;align-items:center;justify-content:center}
+main{width:min(100%,1450px)}
+.grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.character{min-width:0}
+.character:focus-visible{transform:translateY(-2px)}
+.panel{min-width:0;overflow-wrap:anywhere}
+.modal{padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
+.dialog{max-height:calc(100dvh - 24px);overflow:auto}
+.profile{min-width:0}
+.profileart{min-width:0;overflow:hidden}
+.details{min-width:0;overflow-wrap:anywhere}
+.detailbox{min-width:0}
+@media(max-width:760px){
+ header{position:sticky;top:0;padding:9px 12px;gap:8px;flex-direction:column;align-items:stretch}
+ .brand{font-size:23px;letter-spacing:2px}
+ .brand span{font-size:25px}
+ nav{width:100%;justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:2px 0 5px}
+ nav::-webkit-scrollbar{display:none}
+ nav a{flex:0 0 auto;padding:8px 11px;font-size:13px;white-space:nowrap;background:#10204466}
+ main{padding:18px 12px 34px}
+ .intro{margin:5px auto 22px}
+ .intro h1{font-size:clamp(30px,8vw,43px);line-height:1.12}
+ .intro p{font-size:14px;max-width:38ch;margin:0 auto}
+ .sectionhead{align-items:center;margin:22px 0 12px}
+ .sectionhead h2{font-size:23px}
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .character{min-height:0;border-radius:13px}
+ .portrait{height:clamp(145px,42vw,220px);font-size:64px}
+ .cardinfo{padding:10px 11px 13px}
+ .cardinfo h3{font-size:18px;line-height:1.2}
+ .bio{font-size:12px;line-height:1.4}
+ .panel{padding:16px;margin-top:22px}
+ .panel h2{font-size:22px}
+ .profile{grid-template-columns:minmax(0,1fr)}
+ .profileart{min-height:210px;max-height:34dvh}
+ .details{padding:17px}
+ .details h2{font-size:30px}
+ .detailgrid{grid-template-columns:1fr;gap:9px}
+ .wide{grid-column:auto}
+ .modal{padding:8px}
+ .dialog{border-radius:15px}
+ .close{position:sticky;float:right;top:8px;margin:8px 8px -48px 0}
+ footer{padding:18px 12px;font-size:12px}
+}
+@media(max-width:390px){
+ main{padding-left:8px;padding-right:8px}
+ .grid{gap:8px}
+ .portrait{height:145px}
+ .cardinfo{padding:9px}
+ .cardinfo h3{font-size:16px}
+ .bio{font-size:11px}
+ nav a{font-size:12px;padding:7px 9px}
+}
+@media(min-width:761px) and (max-width:1050px){
+ nav{gap:4px}
+ nav a{padding:8px 9px;font-size:13px}
+ .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}}
+
 </style></head>
 <body>
 <header><div class="brand"><span>✧</span><div>DREAMORIA<div style="font:italic 11px Georgia;letter-spacing:2px;color:#a8c9f3">DREAM • EXPLORE • CONQUER</div></div></div><nav><a href="/">Home</a><a href="#characters">Characters</a><a href="/roleplay.html">Roleplay &amp; Chat</a><a href="/admin.html">World Manager ↗</a></nav></header>
