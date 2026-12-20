@@ -225,7 +225,7 @@ async function api(url, options={}) {
 function choose(nextType,button){
   if(!C[nextType])return;type=nextType;
   document.getElementById('animeLibrary').classList.remove('show');
-  document.getElementById('animeLibrary').style.display='block';document.getElementById('forgePanel').style.display='block';document.getElementById('visualStudio').style.display='none';document.getElementById('rpgEngine').style.display='none';document.querySelector('#q').parentElement.style.display='';
+  document.getElementById('animeLibrary').style.display='none';document.getElementById('forgePanel').style.display='block';document.getElementById('visualStudio').style.display='none';document.getElementById('rpgEngine').style.display='none';document.querySelector('#q').parentElement.style.display='';
   document.getElementById('animeTab').classList.remove('active');
   document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b===button));
   document.getElementById('title').textContent=nextType[0].toUpperCase()+nextType.slice(1);
@@ -241,6 +241,7 @@ function showAnimeLibrary(button){
   document.getElementById('charStats').style.display='none';
   document.getElementById('characterCards').style.display='none';
   document.querySelector('.table').style.display='none';
+  document.getElementById('animeLibrary').style.display='block';
   document.getElementById('animeLibrary').classList.add('show');
   if(!document.getElementById('animeCards').dataset.loaded)loadAnimeTop();
 }
