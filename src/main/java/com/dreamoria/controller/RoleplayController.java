@@ -1,0 +1,170 @@
+package com.dreamoria.controller;
+
+import com.dreamoria.model.CharacterProfile;
+import com.dreamoria.model.RoleplayMessage;
+import com.dreamoria.model.RoleplaySession;
+import com.dreamoria.repo.CharacterRepository;
+import com.dreamoria.repo.RoleplayMessageRepository;
+import com.dreamoria.repo.RoleplaySessionRepository;
+import com.fasterxml.jackson.databind.JsonNode;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+
+import java.util.*;
+
+@RestController
+@RequestMapping("/api/roleplay")
+@CrossOrigin(origins = "*")
+public class RoleplayController {
+    private final CharacterRepository characters;
+    private final RoleplaySessionRepository sessions;
+    private final RoleplayMessageRepository messages;
+    private final RestClient aiClient;
+    private final String aiApiKey;
+    private final String aiModel;
+
+    public RoleplayController(
+            CharacterRepository characters,
+            RoleplaySessionRepository sessions,
+            RoleplayMessageRepository messages,
+            @Value("${dreamoria.ai.base-url:https://api.openai.com/v1}") String aiBaseUrl,
+            @Value("${dreamoria.ai.api-key:}") String aiApiKey,
+            @Value("${dreamoria.ai.model:gpt-4o-mini}") String aiModel) {
+        this.characters = characters;
+        this.sessions = sessions;
+        this.messages = messages;
+        this.aiApiKey = aiApiKey == null ? "" : aiApiKey.trim();
+        this.aiModel = aiModel;
+        this.aiClient = RestClient.builder().baseUrl(aiBaseUrl).build();
+    }
+
+    @GetMapping("/sessions")
+    public List<RoleplaySession> listSessions() {
+        return sessions.findAllByOrderByUpdatedAtDesc();
+    }
+
+    @PostMapping("/sessions")
+    public ResponseEntity<?> createSession(@RequestBody Map<String, Object> body) {
+        Long characterId = number(body.get("characterId"));
+        if (characterId == null) return ResponseEntity.badRequest().body(Map.of("error", "Choose a character."));
+        Optional<CharacterProfile> character = characters.findById(characterId);
+        if (character.isEmpty()) return ResponseEntity.badRequest().body(Map.of("error", "Character not found."));
+
+        String title = string(body.get("title"));
+        if (title.isBlank()) title = character.get().getName() + " — New Roleplay";
+        if (title.length() > 180) title = title.substring(0, 180);
+        String scenario = string(body.get("scenario"));
+        if (scenario.length() > 5000) scenario = scenario.substring(0, 5000);
+
+        RoleplaySession session = new RoleplaySession();
+        session.setCharacterId(characterId);
+        session.setTitle(title);
+        session.setScenario(scenario);
+        return ResponseEntity.status(HttpStatus.CREATED).body(sessions.save(session));
+    }
+
+    @GetMapping("/sessions/{id}/messages")
+    public ResponseEntity<?> getMessages(@PathVariable Long id) {
+        if (!sessions.existsById(id)) return ResponseEntity.notFound().build();
+        return ResponseEntity.ok(messages.findBySessionIdOrderByCreatedAtAsc(id));
+    }
+
+    @DeleteMapping("/sessions/{id}")
+    public ResponseEntity<Void> deleteSession(@PathVariable Long id) {
+        if (!sessions.existsById(id)) return ResponseEntity.notFound().build();
+        messages.deleteBySessionId(id);
+        sessions.deleteById(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/sessions/{id}/messages")
+    public ResponseEntity<?> sendMessage(@PathVariable Long id, @RequestBody Map<String, String> body) {
+        Optional<RoleplaySession> sessionOpt = sessions.findById(id);
+        if (sessionOpt.isEmpty()) return ResponseEntity.notFound().build();
+
+        String content = body.getOrDefault("content", "").trim();
+        if (content.isBlank()) return ResponseEntity.badRequest().body(Map.of("error", "Message cannot be empty."));
+        if (content.length() > 8000) return ResponseEntity.badRequest().body(Map.of("error", "Message is too long (maximum 8,000 characters)."));
+
+        RoleplaySession session = sessionOpt.get();
+        CharacterProfile character = characters.findById(session.getCharacterId()).orElse(null);
+        if (character == null) return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", "The linked character no longer exists."));
+
+        RoleplayMessage userMessage = messages.save(new RoleplayMessage(id, "USER", content));
+        if (aiApiKey.isBlank()) {
+            Map<String, Object> result = new LinkedHashMap<>();
+            result.put("savedMessage", userMessage);
+            result.put("error", "Roleplay message saved, but AI is not configured. Add DREAMORIA_AI_API_KEY in the server environment to enable character replies.");
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(result);
+        }
+
+        try {
+            List<RoleplayMessage> history = messages.findBySessionIdOrderByCreatedAtAsc(id);
+            List<Map<String, String>> promptMessages = new ArrayList<>();
+            promptMessages.add(Map.of("role", "system", "content", buildCharacterPrompt(character, session)));
+            int start = Math.max(0, history.size() - 24);
+            for (int i = start; i < history.size(); i++) {
+                RoleplayMessage item = history.get(i);
+                String role = "ASSISTANT".equals(item.getRole()) ? "assistant" : "user";
+                promptMessages.add(Map.of("role", role, "content", item.getContent()));
+            }
+
+            Map<String, Object> request = new LinkedHashMap<>();
+            request.put("model", aiModel);
+            request.put("messages", promptMessages);
+            request.put("temperature", 0.85);
+            JsonNode response = aiClient.post()
+                    .uri("/chat/completions")
+                    .header("Authorization", "Bearer " + aiApiKey)
+                    .header("Content-Type", "application/json")
+                    .body(request)
+                    .retrieve()
+                    .body(JsonNode.class);
+
+            String reply = response == null ? "" : response.path("choices").path(0).path("message").path("content").asText("").trim();
+            if (reply.isBlank()) throw new IllegalStateException("AI provider returned an empty reply.");
+
+            RoleplayMessage assistantMessage = messages.save(new RoleplayMessage(id, "ASSISTANT", reply));
+            session.setStatus("ACTIVE");
+            sessions.save(session);
+            return ResponseEntity.ok(Map.of("userMessage", userMessage, "assistantMessage", assistantMessage));
+        } catch (RestClientException | IllegalStateException ex) {
+            Map<String, Object> result = new LinkedHashMap<>();
+            result.put("savedMessage", userMessage);
+            result.put("error", "Your message is saved, but the character could not reply. Check the AI provider settings and try again.");
+            return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(result);
+        }
+    }
+
+    private String buildCharacterPrompt(CharacterProfile c, RoleplaySession s) {
+        StringBuilder prompt = new StringBuilder();
+        prompt.append("You are roleplaying as ").append(safe(c.getName())).append(" in Dreamoria. ")
+              .append("Stay in character, maintain continuity, respond naturally, and do not describe yourself as an AI. ")
+              .append("Use first-person dialogue and vivid but concise scene narration where appropriate. ")
+              .append("Never control the user's character, thoughts, or decisions. ");
+        append(prompt, "Role", c.getRole());
+        append(prompt, "Personality", c.getPersonality());
+        append(prompt, "Biography", c.getBio());
+        append(prompt, "Backstory", c.getBackstory());
+        append(prompt, "Abilities", c.getAbilities());
+        append(prompt, "Traits", c.getTraits());
+        append(prompt, "World setting", c.getSetting());
+        append(prompt, "Scenario", s.getScenario());
+        prompt.append("\nKeep replies engaging, usually 1–3 short paragraphs. Match the user's language.");
+        return prompt.toString();
+    }
+
+    private void append(StringBuilder b, String label, String value) {
+        if (value != null && !value.isBlank()) b.append("\n").append(label).append(": ").append(value);
+    }
+    private String safe(String value) { return value == null || value.isBlank() ? "the character" : value; }
+    private String string(Object value) { return value == null ? "" : String.valueOf(value).trim(); }
+    private Long number(Object value) {
+        try { return value == null ? null : Long.valueOf(String.valueOf(value)); }
+        catch (NumberFormatException ex) { return null; }
+    }
+}
