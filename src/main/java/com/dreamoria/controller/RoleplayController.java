@@ -217,6 +217,32 @@ public class RoleplayController {
         return ResponseEntity.ok(messages.findBySessionIdOrderByCreatedAtAsc(id));
     }
 
+    @PostMapping("/sessions/{id}/manual-message")
+    public ResponseEntity<?> addManualMessage(@PathVariable Long id, @RequestBody Map<String, String> body) {
+        Optional<RoleplaySession> found = sessions.findById(id);
+        if (found.isEmpty()) return ResponseEntity.notFound().build();
+        String content = string(body.get("content"));
+        if (content.isBlank()) return ResponseEntity.badRequest().body(Map.of("error", "Message cannot be empty."));
+        if (content.length() > 8000) return ResponseEntity.badRequest().body(Map.of("error", "Message is too long (maximum 8,000 characters)."));
+        String role = "ASSISTANT".equalsIgnoreCase(string(body.get("role"))) ? "ASSISTANT" : "USER";
+        RoleplaySession session = found.get();
+        if ("ASSISTANT".equals(role)) {
+            LinkedHashSet<Long> cast = new LinkedHashSet<>();
+            if (session.getCharacterId() != null) cast.add(session.getCharacterId());
+            if (session.getCastCharacterIds() != null) for (String raw : session.getCastCharacterIds().split(",")) {
+                Long castId = number(raw); if (castId != null) cast.add(castId);
+            }
+            Long requested = number(body.get("speakerCharacterId"));
+            Long chosen = requested != null && cast.contains(requested) ? requested : session.getCharacterId();
+            CharacterProfile speaker = chosen == null ? null : characters.findById(chosen).orElse(null);
+            if (speaker == null) return ResponseEntity.badRequest().body(Map.of("error", "Choose a character assigned to this room."));
+            content = "[[DREAMORIA_SPEAKER:" + speaker.getId() + "]] " + content;
+        }
+        RoleplayMessage saved = messages.save(new RoleplayMessage(id, role, content));
+        session.setStatus("ACTIVE"); session.touch(); sessions.save(session);
+        return ResponseEntity.ok(saved);
+    }
+
     @DeleteMapping("/sessions/{id}")
     public ResponseEntity<Void> deleteSession(@PathVariable Long id) {
         if (!sessions.existsById(id)) return ResponseEntity.notFound().build();
