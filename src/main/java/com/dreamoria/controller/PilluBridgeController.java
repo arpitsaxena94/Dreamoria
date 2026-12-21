@@ -14,7 +14,7 @@ import java.util.*;
  */
 @RestController
 @RequestMapping("/api/pillu-bridge")
-@CrossOrigin(origins = {"https://pillu-ai.onrender.com", "https://localhost", "capacitor://localhost", "http://localhost:5173"}, allowCredentials = "true")
+@CrossOrigin(origins = {"https://pillu-ai.onrender.com", "https://localhost", "capacitor://localhost", "http://localhost:5173", "http://localhost:4173"}, allowCredentials = "true")
 public class PilluBridgeController {
     private final CharacterRepository characters;
     private final RoleplaySessionRepository sessions;
