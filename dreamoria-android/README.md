@@ -33,3 +33,7 @@ The Android app is a client. It does not create, drop, migrate, or reset MySQL d
 - This first build is a debug APK for installation/testing, not a Play Store release.
 - Portrait generation and other server-side features require their configured server credentials/services.
 - Online mode requires a deployed backend URL; this repository does not assume or hard-code one.
+
+
+## Automated APK build
+The repository builds a debug APK with the GitHub Actions workflow `.github/workflows/android-apk.yml`. Open the Actions tab and download the `Dreamoria-Android-APK` artifact after a successful run.
