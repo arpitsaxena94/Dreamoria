@@ -103,6 +103,53 @@ public class RoleplayController {
         return ResponseEntity.status(HttpStatus.CREATED).body(sessions.save(session));
     }
 
+    @PutMapping("/sessions/{id}/player-character")
+    public ResponseEntity<?> updatePlayerCharacter(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+        Optional<RoleplaySession> found = sessions.findById(id);
+        if (found.isEmpty()) return ResponseEntity.notFound().build();
+        RoleplaySession session = found.get();
+        Long characterId = number(body.get("characterId"));
+        CharacterProfile player = characterId == null ? null : characters.findById(characterId).orElse(null);
+        if (characterId != null && player == null)
+            return ResponseEntity.badRequest().body(Map.of("error", "Selected player character was not found."));
+        String customPersona = string(body.get("customPersona"));
+        if (customPersona.length() > 3000)
+            return ResponseEntity.badRequest().body(Map.of("error", "Custom persona must be under 3,000 characters."));
+        String scenario = safeText(session.getScenario());
+        String marker = "[DREAMORIA_PLAYER_META]";
+        int markerAt = scenario.indexOf(marker);
+        if (markerAt >= 0) scenario = scenario.substring(0, markerAt).trim();
+        if (player != null || !customPersona.isBlank()) {
+            Map<String, Object> meta = new LinkedHashMap<>();
+            meta.put("id", player == null ? null : player.getId());
+            meta.put("name", player == null ? customPersona.split("[,\\n]")[0].trim() : safeText(player.getName()));
+            meta.put("image", player == null ? "" : safeText(player.getImage()));
+            meta.put("icon", player == null ? "✧" : safeText(player.getIcon()));
+            meta.put("role", player == null ? "Player" : safeText(player.getRole()));
+            try {
+                String json = new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(meta);
+                StringBuilder profile = new StringBuilder();
+                if (player != null) {
+                    profile.append("USER-PLAYED CHARACTER (the user controls this character; never write their dialogue, actions, thoughts, or decisions): ")
+                        .append(safeText(player.getName())).append(". Role: ").append(safeText(player.getRole()))
+                        .append(". Bio: ").append(safeText(player.getBio())).append(". Personality: ").append(safeText(player.getPersonality()))
+                        .append(". Backstory: ").append(safeText(player.getBackstory())).append(". Traits: ").append(safeText(player.getTraits()))
+                        .append(". Abilities: ").append(safeText(player.getAbilities()));
+                }
+                if (!customPersona.isBlank()) {
+                    if (profile.length() > 0) profile.append("\\n");
+                    profile.append("USER-PLAYED CHARACTER / PERSONA (the user controls this role; never decide their actions, words, thoughts, or choices): ").append(customPersona);
+                }
+                scenario = (scenario.isBlank() ? "" : scenario + "\\n\\n") + marker + json + "\\n[PLAYER CHARACTER PROFILE]\\n" + profile;
+            } catch (com.fasterxml.jackson.core.JsonProcessingException ex) {
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("error", "Could not save player character."));
+            }
+        }
+        session.setScenario(scenario);
+        session.touch();
+        return ResponseEntity.ok(sessions.save(session));
+    }
+
     @GetMapping("/sessions/{id}/messages")
     public ResponseEntity<?> getMessages(@PathVariable Long id) {
         if (!sessions.existsById(id)) return ResponseEntity.notFound().build();
