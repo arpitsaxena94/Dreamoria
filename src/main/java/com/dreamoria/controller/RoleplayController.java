@@ -103,6 +103,49 @@ public class RoleplayController {
         return ResponseEntity.status(HttpStatus.CREATED).body(sessions.save(session));
     }
 
+    @PutMapping("/sessions/{id}")
+    public ResponseEntity<?> updateSession(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+        Optional<RoleplaySession> found = sessions.findById(id);
+        if (found.isEmpty()) return ResponseEntity.notFound().build();
+
+        RoleplaySession session = found.get();
+        Long characterId = number(body.get("characterId"));
+        if (characterId == null || !characters.existsById(characterId))
+            return ResponseEntity.badRequest().body(Map.of("error", "Choose a valid primary room character."));
+
+        String title = string(body.get("title"));
+        if (title.isBlank()) title = "Roleplay Room";
+        if (title.length() > 180) title = title.substring(0, 180);
+
+        String scenario = string(body.get("scenario"));
+        if (scenario.length() > 5000)
+            return ResponseEntity.badRequest().body(Map.of("error", "Room scenario must be under 5,000 characters."));
+
+        // Keep the user's separately saved player-character metadata/profile intact.
+        String oldScenario = safeText(session.getScenario());
+        int playerMetaAt = oldScenario.indexOf("[DREAMORIA_PLAYER_META]");
+        if (playerMetaAt >= 0) {
+            String playerProfile = oldScenario.substring(playerMetaAt).trim();
+            scenario = (scenario.isBlank() ? "" : scenario + "\n\n") + playerProfile;
+        }
+
+        LinkedHashSet<Long> castIds = new LinkedHashSet<>();
+        castIds.add(characterId);
+        Object castValue = body.get("characterIds");
+        if (castValue instanceof Collection<?> cast) {
+            for (Object item : cast) {
+                Long castId = number(item);
+                if (castId != null && characters.existsById(castId)) castIds.add(castId);
+            }
+        }
+        session.setCharacterId(characterId);
+        session.setTitle(title);
+        session.setScenario(scenario);
+        session.setCastCharacterIds(castIds.stream().map(String::valueOf).collect(java.util.stream.Collectors.joining(",")));
+        session.touch();
+        return ResponseEntity.ok(sessions.save(session));
+    }
+
     @PutMapping("/sessions/{id}/player-character")
     public ResponseEntity<?> updatePlayerCharacter(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         Optional<RoleplaySession> found = sessions.findById(id);
