@@ -197,17 +197,30 @@ body{background:var(--wm-bg);color:#fff9ef;font:15px Arial,sans-serif}
 .widget-character-grid .cardinfo h3{color:#f4d28b}
 .widget-character-grid .bio{color:#d8d1e7}
 @media(max-width:700px){.home-widgets{grid-template-columns:1fr;gap:11px}.home-widget{padding:13px}.home-widget.full{grid-column:auto}.widget-toolbar h2{font-size:21px}.widget-character-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.widget-character-grid .portrait{height:clamp(130px,38vw,180px)}.widget-character-grid .cardinfo{padding:9px}.widget-character-grid .cardinfo h3{font-size:16px}.widget-character-grid .bio{font-size:11px}}
+
+/* Visible main menu and Manga Hub launcher */
+.wm-menu-toggle{display:none;min-height:42px;padding:9px 13px;border:1px solid #e8c27b88;border-radius:10px;background:#40385e;color:#fff;font-weight:800;cursor:pointer}
+.wm-menu-toggle span{margin-left:5px}
+.manga-launch{background:#e8c27b;color:#302342}
+@media(max-width:700px){
+ .wm-head-inner{display:grid;grid-template-columns:1fr auto;align-items:center}
+ .wm-menu-toggle{display:block;justify-self:end}
+ .wm-nav{display:none;grid-column:1/-1;flex-direction:column;overflow:visible!important;padding:8px!important;background:#1d1a35;border:1px solid #e8c27b66;border-radius:12px}
+ .wm-nav.open{display:flex}
+ .wm-nav a{width:100%;min-height:44px;white-space:normal!important}
+}
 </style></head>
 <body>
 <header class="wm-head"><div class="wm-head-inner">
 <a class="wm-brand" href="/"><span class="wm-brand-mark">✧</span><span>DREAMORIA</span></a>
-<nav class="wm-nav" aria-label="Main navigation">
+<button class="wm-menu-toggle" id="wmMenuToggle" type="button" aria-expanded="false" aria-controls="wmMainNav">☰ <span>MENU</span></button>
+<nav class="wm-nav" id="wmMainNav" aria-label="Main navigation">
 <a class="active" href="/">Home</a><a href="#characters">Characters</a><a href="/ai-chat.html">AI Chat</a><a href="/roleplay.html">Roleplay &amp; Chat</a><a href="/manga-hub.html">Manga Hub</a><a href="/admin.html">World Manager ↗</a>
 </nav></div></header>
 <main class="wm-wrap">
 <section class="wm-panel wm-hero">
 <div><div class="wm-kicker">Dream • Explore • Conquer</div><h1>Welcome to Dreamoria</h1><p>Your creative realm is ready. Explore saved characters, discover their stories, and continue building worlds through the World Manager.</p>
-<div class="wm-actions"><a class="wm-action primary" href="#characters">Explore Characters</a><a class="wm-action" href="/admin.html">Open World Manager →</a><a class="wm-action" href="/roleplay.html">Start Roleplay</a><a class="wm-action" href="/ai-chat.html">Open AI Chat</a></div></div>
+<div class="wm-actions"><a class="wm-action primary" href="#characters">Explore Characters</a><a class="wm-action" href="/admin.html">Open World Manager →</a><a class="wm-action" href="/roleplay.html">Start Roleplay</a><a class="wm-action" href="/ai-chat.html">Open AI Chat</a><a class="wm-action manga-launch" href="/manga-hub.html">📚 Open Manga Hub</a></div></div>
 <div class="wm-hero-art" aria-hidden="true">✧</div>
 </section>
 <section class="ai-launchpad">
@@ -285,4 +298,8 @@ function renderHomeWidgets(){
 $('#manageWidgets').addEventListener('click',()=>{const lib=$('#widgetLibrary'),open=lib.classList.toggle('open');$('#manageWidgets').setAttribute('aria-expanded',String(open));$('#manageWidgets').textContent=open?'✓ Done':'＋ Add / Manage Widgets';if(open)renderWidgetOptions()});
 readHomeWidgets();renderWidgetOptions();renderHomeWidgets();
 </script><script src="/app-shell.js"></script>
+
+<script>
+(()=>{const b=document.getElementById('wmMenuToggle'),n=document.getElementById('wmMainNav');if(!b||!n)return;b.addEventListener('click',()=>{const open=n.classList.toggle('open');b.setAttribute('aria-expanded',String(open));});n.addEventListener('click',e=>{if(e.target.closest('a')){n.classList.remove('open');b.setAttribute('aria-expanded','false');}});window.addEventListener('resize',()=>{if(window.innerWidth>700){n.classList.remove('open');b.setAttribute('aria-expanded','false');}});})();
+</script>
 </body></html>
