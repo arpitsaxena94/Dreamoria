@@ -25,8 +25,28 @@ public class MangaHubController {
 
  @GetMapping("/top")
  public Map<String,Object> topManga(@RequestParam(defaultValue="1") int page){
+  int p=Math.max(1,Math.min(page,10));
+  try {
+   JsonNode body=mangaDex.get().uri(b->b.path("/manga").queryParam("limit",18)
+    .queryParam("offset",(p-1)*18).queryParam("includes[]","cover_art")
+    .queryParam("contentRating[]","safe").queryParam("order[followedCount]","desc").build())
+    .retrieve().body(JsonNode.class);
+   List<Map<String,Object>> out=new ArrayList<>();JsonNode nodes=body==null?null:body.path("data");
+   if(nodes!=null&&nodes.isArray())for(JsonNode n:nodes){
+    JsonNode attrs=n.path("attributes");String title=localized(attrs.path("title"));
+    String cover="";
+    for(JsonNode rel:n.path("relationships"))if("cover_art".equals(rel.path("type").asText())){
+     String file=rel.path("attributes").path("fileName").asText("");
+     if(!file.isBlank())cover="https://uploads.mangadex.org/covers/"+n.path("id").asText()+"/"+file+".256.jpg";
+    }
+    if(!title.isBlank())out.add(item("mangadex",n.path("id").asText(),title,cover,
+     localized(attrs.path("description")),attrs.path("publicationDemographic").asText("Manga"),
+     null,"","https://mangadex.org/title/"+n.path("id").asText()));
+   }
+   if(!out.isEmpty())return Map.of("source","mangadex","sort","FOLLOWED_COUNT_DESC","results",out);
+  } catch(RestClientException ignored) { }
   String query="query ($page:Int){Page(page:$page,perPage:18){media(type:MANGA,sort:POPULARITY_DESC,isAdult:false){id title{romaji english native} description(asHtml:false) format status chapters averageScore genres coverImage{large extraLarge} siteUrl}}}";
-  JsonNode body=aniList.post().body(Map.of("query",query,"variables",Map.of("page",Math.max(1,Math.min(page,10))))).retrieve().body(JsonNode.class);
+  JsonNode body=aniList.post().body(Map.of("query",query,"variables",Map.of("page",p))).retrieve().body(JsonNode.class);
   List<Map<String,Object>> out=new ArrayList<>();JsonNode nodes=body==null?null:body.path("data").path("Page").path("media");
   if(nodes!=null&&nodes.isArray())for(JsonNode n:nodes){
    JsonNode t=n.path("title");String title=text(t,"english",text(t,"romaji","Untitled"));
