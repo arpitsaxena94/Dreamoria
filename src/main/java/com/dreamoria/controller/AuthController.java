@@ -20,6 +20,10 @@ public class AuthController {
     @Value("${DREAMORIA_OWNER_PASSWORD:}")
     private String ownerPassword;
 
+    private final DreamoriaBridgeTokenService bridgeTokens;
+
+    public AuthController(DreamoriaBridgeTokenService bridgeTokens) { this.bridgeTokens = bridgeTokens; }
+
     public record LoginRequest(String username, String password) {}
 
     @GetMapping("/status")
@@ -52,7 +56,7 @@ public class AuthController {
         session.setAttribute("dreamoriaOwner", true);
         session.setAttribute("dreamoriaUsername", username);
         session.setMaxInactiveInterval(60 * 60 * 12);
-        return ResponseEntity.ok(Map.of("authenticated", true, "username", username));
+        return ResponseEntity.ok(Map.of("authenticated", true, "username", username, "bridgeToken", bridgeTokens.issue(username)));
     }
 
     @PostMapping("/logout")
