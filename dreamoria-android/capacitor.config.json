@@ -1,0 +1,12 @@
+{
+  "appId": "com.dreamoria.mobile",
+  "appName": "Dreamoria",
+  "webDir": "www",
+  "server": {
+    "allowNavigation": ["*"],
+    "cleartext": true
+  },
+  "android": {
+    "allowMixedContent": true
+  }
+}

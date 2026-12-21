@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17152d">
+<title>Dreamoria Connect</title>
+<style>
+:root{color-scheme:dark;font-family:Arial,sans-serif}*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100dvh;background:radial-gradient(circle at top,#393052,#17152d 58%);color:#fff9ef;display:grid;place-items:center;padding:20px}
+main{width:min(520px,100%);background:#25213f;border:1px solid #ffffff24;border-radius:22px;padding:24px;box-shadow:0 20px 70px #0006}
+.logo{font: bold 28px Georgia;color:#f4d28b;letter-spacing:1px}.sub{color:#c9b8ff;line-height:1.5}
+h2{font-size:17px;margin:22px 0 8px;color:#f4d28b}
+label{display:block;font-size:13px;color:#d8d1e7;margin:12px 0 6px}
+input{width:100%;min-height:48px;padding:12px;border-radius:10px;border:1px solid #ffffff38;background:#17152d;color:white;font-size:16px}
+button{width:100%;min-height:48px;margin-top:12px;border:0;border-radius:10px;background:#e8c27b;color:#302342;font-size:15px;font-weight:bold}
+button.secondary{background:#40385e;color:white}
+.note{font-size:12px;color:#aaa0c2;line-height:1.5;margin-top:14px}.status{margin-top:14px;color:#f4d28b;overflow-wrap:anywhere;line-height:1.5}
+</style>
+</head>
+<body>
+<main>
+ <div class="logo">DREAMORIA ✦</div>
+ <p class="sub">Character & World Studio<br>Choose how this phone connects to your Dreamoria server.</p>
+ <h2>🏠 Local Wi-Fi server</h2>
+ <label for="localUrl">PC server address (same Wi-Fi network)</label>
+ <input id="localUrl" inputmode="url" placeholder="http://192.168.1.58:8080">
+ <button onclick="connect('local')">Connect to Local Dreamoria</button>
+ <h2>☁ Online server</h2>
+ <label for="onlineUrl">Published backend URL</label>
+ <input id="onlineUrl" inputmode="url" value="https://dreamoria.onrender.com" placeholder="https://dreamoria.onrender.com">
+ <button class="secondary" onclick="connect('online')">Connect Online</button>
+ <p class="note">Local mode uses your PC MySQL database. Online mode uses the deployed Neon PostgreSQL database. These databases are separate; data does not automatically sync between them. This app does not erase or reset either database.</p>
+ <div id="status" class="status" role="status"></div>
+</main>
+<script>
+const localInput=document.getElementById('localUrl');
+const onlineInput=document.getElementById('onlineUrl');
+const statusBox=document.getElementById('status');
+localInput.value=localStorage.getItem('dreamoria.localUrl')||'';
+onlineInput.value=localStorage.getItem('dreamoria.onlineUrl')||onlineInput.value||'https://dreamoria.onrender.com';
+function normalize(value){
+ const raw=value.trim();
+ if(!raw)throw new Error('Please enter the server URL first.');
+ const url=new URL(/^https?:\/\//i.test(raw)?raw:'http://'+raw);
+ if(!['http:','https:'].includes(url.protocol))throw new Error('Use an HTTP or HTTPS server URL.');
+ return url.origin;
+}
+async function connect(mode){
+ const input=mode==='local'?localInput:onlineInput;
+ let base;
+ try{base=normalize(input.value);}catch(e){statusBox.textContent=e.message;return;}
+ statusBox.textContent='Checking Dreamoria server...';
+ try{
+  const response=await fetch(base+'/api/health',{method:'GET',cache:'no-store',signal:AbortSignal.timeout(12000)});
+  if(!response.ok)throw new Error('Health check returned HTTP '+response.status+'.');
+  const data=await response.json();
+  if(data.status!=='UP')throw new Error('The URL responded, but Dreamoria API is not ready.');
+  if(mode==='local')localStorage.setItem('dreamoria.localUrl',base);
+  else localStorage.setItem('dreamoria.onlineUrl',base);
+  statusBox.textContent='Connected. Opening Dreamoria...';
+  location.href=base+'/';
+ }catch(e){
+  statusBox.textContent='Could not connect: '+e.message+' Check server URL, network and that the Spring Boot service is running.';
+ }
+}
+</script>
+</body>
+</html>
