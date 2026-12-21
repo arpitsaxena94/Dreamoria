@@ -21,7 +21,7 @@
 @media(min-width:761px){.menu-backdrop{display:none!important}}
 
 </style></head><body>
-<header><div class="head"><a class="brand" href="/">DREAMORIA ✦<small>PERSONAL MANGA HUB</small></a><nav class="nav"><a href="/">Home</a><a href="/ai-chat.html">AI Chat</a><a href="/roleplay.html">Roleplay</a><a href="/admin.html">World Manager</a></nav></div></header>
+<header><div class="head"><a class="brand" href="/">DREAMORIA ✦<small>PERSONAL MANGA HUB</small></a><button class="menu-toggle secondary" id="menuToggle" type="button" aria-expanded="false" aria-controls="mainNav" aria-label="Open navigation menu"><span></span><span></span><span></span><b>MENU</b></button><nav class="nav" id="mainNav"><a href="/">Home</a><a href="/ai-chat.html">AI Chat</a><a href="/roleplay.html">Roleplay</a><a href="/admin.html">World Manager</a></nav></div></header><div class="menu-backdrop" id="menuBackdrop"></div>
 <main><section class="hero"><div><div class="kicker">YOUR PRIVATE READING UNIVERSE</div><h1>Manga Hub</h1><p>Discover manga, save your shelf and continue reading across devices.</p></div><div class="heroart">📚🌙</div></section>
 <div class="tabs"><button class="tab active" data-view="discover">Discover</button><button class="tab" data-view="library">My Library</button><button class="tab" data-view="offline">Offline Cache</button></div>
 <section id="discover"><div class="providers"><button class="provider active" data-source="mangadex">MangaDex</button><button class="provider" data-source="anilist">AniList</button></div>
@@ -68,4 +68,12 @@ openCache().then(x=>{db=x;}).catch(e=>msg('Offline cache unavailable: '+e.messag
  window.addEventListener('resize',()=>{if(window.innerWidth>760)close()});
 })();
 
+
+const menuToggle=document.getElementById('menuToggle'),mainNav=document.getElementById('mainNav'),menuBackdrop=document.getElementById('menuBackdrop');
+function setMenu(open){mainNav.classList.toggle('open',open);menuBackdrop.classList.toggle('show',open);menuToggle.setAttribute('aria-expanded',String(open));menuToggle.setAttribute('aria-label',open?'Close navigation menu':'Open navigation menu');}
+menuToggle.addEventListener('click',()=>setMenu(!mainNav.classList.contains('open')));
+menuBackdrop.addEventListener('click',()=>setMenu(false));
+mainNav.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>setMenu(false)));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')setMenu(false)});
+window.addEventListener('resize',()=>{if(window.innerWidth>760)setMenu(false)});
 </script></body></html>
