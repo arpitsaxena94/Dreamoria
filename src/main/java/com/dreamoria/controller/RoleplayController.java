@@ -137,10 +137,10 @@ public class RoleplayController {
                         .append(". Abilities: ").append(safeText(player.getAbilities()));
                 }
                 if (!customPersona.isBlank()) {
-                    if (profile.length() > 0) profile.append("\\n");
+                    if (profile.length() > 0) profile.append("\n");
                     profile.append("USER-PLAYED CHARACTER / PERSONA (the user controls this role; never decide their actions, words, thoughts, or choices): ").append(customPersona);
                 }
-                scenario = (scenario.isBlank() ? "" : scenario + "\\n\\n") + marker + json + "\\n[PLAYER CHARACTER PROFILE]\\n" + profile;
+                scenario = (scenario.isBlank() ? "" : scenario + "\n\n") + marker + json + "\n[PLAYER CHARACTER PROFILE]\n" + profile;
             } catch (com.fasterxml.jackson.core.JsonProcessingException ex) {
                 return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("error", "Could not save player character."));
             }
