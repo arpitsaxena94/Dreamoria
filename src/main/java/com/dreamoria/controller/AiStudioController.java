@@ -16,27 +16,32 @@ import java.util.*;
 @CrossOrigin(origins = "*")
 public class AiStudioController {
     private final RestClient geminiClient;
-    private final RestClient openAiClient;
-    private final String geminiKey;
-    private final String openAiKey;
-    private final String geminiModel;
-    private final String openAiModel;
+    private final RestClient groqClient;
+    private final RestClient openRouterClient;
+    private final RestClient ollamaClient;
+    private final String geminiKey, groqKey, openRouterKey;
+    private final String geminiModel, groqModel, openRouterModel, ollamaModel;
     private final ObjectMapper mapper;
 
     public AiStudioController(
             @Value("${dreamoria.ai.gemini.base-url:https://generativelanguage.googleapis.com/v1beta/openai}") String geminiBaseUrl,
             @Value("${dreamoria.ai.gemini.api-key:}") String geminiKey,
             @Value("${dreamoria.ai.gemini.model:gemini-2.5-flash}") String geminiModel,
-            @Value("${dreamoria.ai.openai.base-url:https://api.openai.com/v1}") String openAiBaseUrl,
-            @Value("${dreamoria.ai.openai.api-key:}") String openAiKey,
-            @Value("${dreamoria.ai.openai.model:gpt-4o-mini}") String openAiModel,
+            @Value("${dreamoria.ai.groq.base-url:https://api.groq.com/openai/v1}") String groqBaseUrl,
+            @Value("${dreamoria.ai.groq.api-key:}") String groqKey,
+            @Value("${dreamoria.ai.groq.model:llama-3.3-70b-versatile}") String groqModel,
+            @Value("${dreamoria.ai.openrouter.base-url:https://openrouter.ai/api/v1}") String openRouterBaseUrl,
+            @Value("${dreamoria.ai.openrouter.api-key:}") String openRouterKey,
+            @Value("${dreamoria.ai.openrouter.model:openrouter/free}") String openRouterModel,
+            @Value("${dreamoria.ai.ollama.base-url:http://localhost:11434/v1}") String ollamaBaseUrl,
+            @Value("${dreamoria.ai.ollama.model:llama3.2}") String ollamaModel,
             ObjectMapper mapper) {
-        this.geminiClient = RestClient.builder().baseUrl(geminiBaseUrl).build();
-        this.openAiClient = RestClient.builder().baseUrl(openAiBaseUrl).build();
-        this.geminiKey = geminiKey == null ? "" : geminiKey.trim();
-        this.openAiKey = openAiKey == null ? "" : openAiKey.trim();
-        this.geminiModel = geminiModel;
-        this.openAiModel = openAiModel;
+        this.geminiClient = RestClient.builder().baseUrl(withSlash(geminiBaseUrl)).build();
+        this.groqClient = RestClient.builder().baseUrl(withSlash(groqBaseUrl)).build();
+        this.openRouterClient = RestClient.builder().baseUrl(withSlash(openRouterBaseUrl)).build();
+        this.ollamaClient = RestClient.builder().baseUrl(withSlash(ollamaBaseUrl)).build();
+        this.geminiKey = clean(geminiKey); this.groqKey = clean(groqKey); this.openRouterKey = clean(openRouterKey);
+        this.geminiModel = geminiModel; this.groqModel = groqModel; this.openRouterModel = openRouterModel; this.ollamaModel = ollamaModel;
         this.mapper = mapper;
     }
 
@@ -45,9 +50,12 @@ public class AiStudioController {
         return Map.of(
             "defaultProvider", "gemini",
             "providers", Map.of(
-                "gemini", Map.of("configured", !geminiKey.isBlank(), "model", geminiModel),
-                "openai", Map.of("configured", !openAiKey.isBlank(), "model", openAiModel)
-            )
+                "gemini", Map.of("configured", !geminiKey.isBlank(), "model", geminiModel, "keyRequired", true),
+                "groq", Map.of("configured", !groqKey.isBlank(), "model", groqModel, "keyRequired", true),
+                "openrouter", Map.of("configured", !openRouterKey.isBlank(), "model", openRouterModel, "keyRequired", true),
+                "ollama", Map.of("configured", true, "model", ollamaModel, "keyRequired", false, "local", true)
+            ),
+            "ollamaNote", "Ollama must be running on the same machine as the Dreamoria backend."
         );
     }
 
@@ -55,18 +63,18 @@ public class AiStudioController {
     public ResponseEntity<?> generate(@RequestBody Map<String, Object> body) {
         String type = text(body.get("type")).toLowerCase(Locale.ROOT);
         String request = text(body.get("prompt"));
-        String provider = "openai".equalsIgnoreCase(text(body.get("provider"))) ? "openai" : "gemini";
+        String provider = normalizeProvider(text(body.get("provider")));
         if (!Set.of("character", "world", "location", "dreamer", "chat").contains(type)) {
             return ResponseEntity.badRequest().body(Map.of("error", "Unsupported AI module."));
         }
         if (request.isBlank()) return ResponseEntity.badRequest().body(Map.of("error", "Describe what you want the AI to create or improve."));
         if (request.length() > 5000) return ResponseEntity.badRequest().body(Map.of("error", "Prompt is too long (maximum 5,000 characters)."));
 
-        String key = "gemini".equals(provider) ? geminiKey : openAiKey;
-        String model = "gemini".equals(provider) ? geminiModel : openAiModel;
-        RestClient client = "gemini".equals(provider) ? geminiClient : openAiClient;
-        if (key.isBlank()) return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-            .body(Map.of("error", "The " + provider + " API key is not configured."));
+        String key = apiKeyFor(provider);
+        String model = modelFor(provider);
+        RestClient client = clientFor(provider);
+        if (requiresKey(provider) && key.isBlank()) return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+            .body(Map.of("error", "The " + provider + " API key is not configured. Add " + envKey(provider) + " to Dreamoria's environment variables."));
 
         Map<String, Object> context = body.get("context") instanceof Map<?, ?> map
             ? stringKeyMap(map) : Map.of();
@@ -84,8 +92,8 @@ public class AiStudioController {
                 Map.of("role", "system", "content", systemPrompt),
                 Map.of("role", "user", "content", userPrompt)
             ));
-            JsonNode response = client.post().uri("/chat/completions")
-                .header("Authorization", "Bearer " + key)
+            JsonNode response = client.post().uri("chat/completions")
+                .headers(headers -> { if (requiresKey(provider)) headers.setBearerAuth(key); })
                 .header("Content-Type", "application/json")
                 .body(payload).retrieve().body(JsonNode.class);
             String answer = response == null ? "" : response.path("choices").path(0).path("message").path("content").asText("").trim();
@@ -106,6 +114,18 @@ public class AiStudioController {
                 .body(Map.of("error", ex.getMessage() == null ? "Could not parse the AI response." : ex.getMessage()));
         }
     }
+
+    private String normalizeProvider(String value) {
+        return Set.of("gemini", "groq", "openrouter", "ollama").contains(value == null ? "" : value.toLowerCase(Locale.ROOT))
+            ? value.toLowerCase(Locale.ROOT) : "gemini";
+    }
+    private String apiKeyFor(String p) { return switch(p) { case "groq" -> groqKey; case "openrouter" -> openRouterKey; case "gemini" -> geminiKey; default -> ""; }; }
+    private String modelFor(String p) { return switch(p) { case "groq" -> groqModel; case "openrouter" -> openRouterModel; case "ollama" -> ollamaModel; default -> geminiModel; }; }
+    private RestClient clientFor(String p) { return switch(p) { case "groq" -> groqClient; case "openrouter" -> openRouterClient; case "ollama" -> ollamaClient; default -> geminiClient; }; }
+    private boolean requiresKey(String p) { return !"ollama".equals(p); }
+    private String envKey(String p) { return switch(p) { case "groq" -> "GROQ_API_KEY"; case "openrouter" -> "OPENROUTER_API_KEY"; default -> "GEMINI_API_KEY"; }; }
+    private String clean(String v) { return v == null ? "" : v.trim(); }
+    private String withSlash(String v) { String s=v==null?"":v.trim(); return s.endsWith("/")?s:s+"/"; }
 
     private String systemPrompt(String type) {
         String common = "You are Dreamoria's creative co-writer. Create coherent, original, detailed content. "

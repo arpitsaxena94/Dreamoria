@@ -30,34 +30,49 @@ public class RoleplayController {
     private final RoleplaySessionRepository sessions;
     private final RoleplayMessageRepository messages;
     private final RoleplayTrailRepository trails;
-    private final RestClient openAiClient;
     private final RestClient geminiClient;
-    private final String openAiApiKey;
+    private final RestClient groqClient;
+    private final RestClient openRouterClient;
+    private final RestClient ollamaClient;
     private final String geminiApiKey;
-    private final String openAiModel;
+    private final String groqApiKey;
+    private final String openRouterApiKey;
     private final String geminiModel;
+    private final String groqModel;
+    private final String openRouterModel;
+    private final String ollamaModel;
 
     public RoleplayController(
             CharacterRepository characters,
             RoleplaySessionRepository sessions,
             RoleplayMessageRepository messages,
             RoleplayTrailRepository trails,
-            @Value("${dreamoria.ai.openai.base-url:https://api.openai.com/v1}") String openAiBaseUrl,
-            @Value("${dreamoria.ai.openai.api-key:}") String openAiApiKey,
-            @Value("${dreamoria.ai.openai.model:gpt-4o-mini}") String openAiModel,
             @Value("${dreamoria.ai.gemini.base-url:https://generativelanguage.googleapis.com/v1beta/openai}") String geminiBaseUrl,
             @Value("${dreamoria.ai.gemini.api-key:}") String geminiApiKey,
-            @Value("${dreamoria.ai.gemini.model:gemini-2.5-flash}") String geminiModel) {
+            @Value("${dreamoria.ai.gemini.model:gemini-2.5-flash}") String geminiModel,
+            @Value("${dreamoria.ai.groq.base-url:https://api.groq.com/openai/v1}") String groqBaseUrl,
+            @Value("${dreamoria.ai.groq.api-key:}") String groqApiKey,
+            @Value("${dreamoria.ai.groq.model:llama-3.3-70b-versatile}") String groqModel,
+            @Value("${dreamoria.ai.openrouter.base-url:https://openrouter.ai/api/v1}") String openRouterBaseUrl,
+            @Value("${dreamoria.ai.openrouter.api-key:}") String openRouterApiKey,
+            @Value("${dreamoria.ai.openrouter.model:openrouter/free}") String openRouterModel,
+            @Value("${dreamoria.ai.ollama.base-url:http://localhost:11434/v1}") String ollamaBaseUrl,
+            @Value("${dreamoria.ai.ollama.model:llama3.2}") String ollamaModel) {
         this.characters = characters;
         this.sessions = sessions;
         this.messages = messages;
         this.trails = trails;
-        this.openAiApiKey = openAiApiKey == null ? "" : openAiApiKey.trim();
-        this.geminiApiKey = geminiApiKey == null ? "" : geminiApiKey.trim();
-        this.openAiModel = openAiModel;
+        this.geminiApiKey = cleanKey(geminiApiKey);
+        this.groqApiKey = cleanKey(groqApiKey);
+        this.openRouterApiKey = cleanKey(openRouterApiKey);
         this.geminiModel = geminiModel;
-        this.openAiClient = RestClient.builder().baseUrl(withTrailingSlash(openAiBaseUrl)).build();
+        this.groqModel = groqModel;
+        this.openRouterModel = openRouterModel;
+        this.ollamaModel = ollamaModel;
         this.geminiClient = RestClient.builder().baseUrl(withTrailingSlash(geminiBaseUrl)).build();
+        this.groqClient = RestClient.builder().baseUrl(withTrailingSlash(groqBaseUrl)).build();
+        this.openRouterClient = RestClient.builder().baseUrl(withTrailingSlash(openRouterBaseUrl)).build();
+        this.ollamaClient = RestClient.builder().baseUrl(withTrailingSlash(ollamaBaseUrl)).build();
     }
 
     @GetMapping("/ai-config")
@@ -65,9 +80,12 @@ public class RoleplayController {
         return Map.of(
             "defaultProvider", "gemini",
             "providers", Map.of(
-                "gemini", Map.of("configured", !geminiApiKey.isBlank(), "model", geminiModel),
-                "openai", Map.of("configured", !openAiApiKey.isBlank(), "model", openAiModel)
-            )
+                "gemini", Map.of("configured", !geminiApiKey.isBlank(), "model", geminiModel, "keyRequired", true),
+                "groq", Map.of("configured", !groqApiKey.isBlank(), "model", groqModel, "keyRequired", true),
+                "openrouter", Map.of("configured", !openRouterApiKey.isBlank(), "model", openRouterModel, "keyRequired", true),
+                "ollama", Map.of("configured", true, "model", ollamaModel, "keyRequired", false, "local", true)
+            ),
+            "ollamaNote", "Ollama must be running on the same machine as the Dreamoria backend."
         );
     }
 
@@ -233,7 +251,7 @@ public class RoleplayController {
     public ResponseEntity<?> generateSummary(@PathVariable Long id, @RequestBody Map<String, String> body) {
         Optional<RoleplaySession> found = sessions.findById(id);
         if (found.isEmpty()) return ResponseEntity.notFound().build();
-        String provider = "openai".equalsIgnoreCase(body.getOrDefault("provider", "gemini")) ? "openai" : "gemini";
+        String provider = normalizeProvider(body.getOrDefault("provider", "gemini"));
         List<RoleplayMessage> history = messages.findBySessionIdOrderByCreatedAtAsc(id);
         if (history.isEmpty()) return ResponseEntity.badRequest().body(Map.of("error", "Send a few roleplay messages before generating a recap."));
         StringBuilder transcript = new StringBuilder();
@@ -328,14 +346,14 @@ public class RoleplayController {
         RoleplayMessage userMessage = messages.save(new RoleplayMessage(id, "USER", content));
         session.touch();
         sessions.save(session);
-        String provider = "openai".equalsIgnoreCase(body.getOrDefault("provider", "gemini")) ? "openai" : "gemini";
-        String selectedKey = "gemini".equals(provider) ? geminiApiKey : openAiApiKey;
-        String selectedModel = "gemini".equals(provider) ? geminiModel : openAiModel;
-        RestClient selectedClient = "gemini".equals(provider) ? geminiClient : openAiClient;
-        if (selectedKey.isBlank()) {
+        String provider = normalizeProvider(body.getOrDefault("provider", "gemini"));
+        String selectedKey = apiKeyFor(provider);
+        String selectedModel = modelFor(provider);
+        RestClient selectedClient = clientFor(provider);
+        if (requiresApiKey(provider) && selectedKey.isBlank()) {
             Map<String, Object> result = new LinkedHashMap<>();
             result.put("savedMessage", userMessage);
-            result.put("error", "The " + provider + " API key is not configured on Dreamoria yet. Add " + ("gemini".equals(provider) ? "GEMINI_API_KEY" : "OPENAI_API_KEY") + " in Render Environment.");
+            result.put("error", "The " + provider + " API key is not configured. Add " + environmentKeyFor(provider) + " to Dreamoria's environment variables.");
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(result);
         }
 
@@ -356,7 +374,9 @@ public class RoleplayController {
             request.put("temperature", 0.85);
             JsonNode response = selectedClient.post()
                     .uri("chat/completions")
-                    .header("Authorization", "Bearer " + selectedKey)
+                    .headers(headers -> {
+                        if (requiresApiKey(provider)) headers.setBearerAuth(selectedKey);
+                    })
                     .header("Content-Type", "application/json")
                     .body(request)
                     .retrieve()
@@ -424,20 +444,39 @@ public class RoleplayController {
     }
 
     private String generateText(String provider, String system, String user) {
-        String key = "gemini".equals(provider) ? geminiApiKey : openAiApiKey;
-        String model = "gemini".equals(provider) ? geminiModel : openAiModel;
-        RestClient client = "gemini".equals(provider) ? geminiClient : openAiClient;
-        if (key.isBlank()) throw new IllegalStateException(provider + " API key is not configured.");
+        String key = apiKeyFor(provider);
+        if (requiresApiKey(provider) && key.isBlank())
+            throw new IllegalStateException(provider + " API key is not configured. Add " + environmentKeyFor(provider) + ".");
         Map<String, Object> request = new LinkedHashMap<>();
-        request.put("model", model); request.put("temperature", 0.65);
+        request.put("model", modelFor(provider)); request.put("temperature", 0.65);
         request.put("messages", List.of(Map.of("role", "system", "content", system), Map.of("role", "user", "content", user)));
-        JsonNode response = client.post().uri("chat/completions")
-            .header("Authorization", "Bearer " + key).header("Content-Type", "application/json")
+        JsonNode response = clientFor(provider).post().uri("chat/completions")
+            .headers(headers -> { if (requiresApiKey(provider)) headers.setBearerAuth(key); })
+            .header("Content-Type", "application/json")
             .body(request).retrieve().body(JsonNode.class);
         String result = response == null ? "" : response.path("choices").path(0).path("message").path("content").asText("").trim();
         if (result.isBlank()) throw new IllegalStateException("AI provider returned an empty response.");
         return result;
     }
+
+    private String normalizeProvider(String value) {
+        String provider = value == null ? "gemini" : value.trim().toLowerCase(Locale.ROOT);
+        return Set.of("gemini", "groq", "openrouter", "ollama").contains(provider) ? provider : "gemini";
+    }
+    private String apiKeyFor(String provider) {
+        return switch (provider) { case "groq" -> groqApiKey; case "openrouter" -> openRouterApiKey; case "gemini" -> geminiApiKey; default -> ""; };
+    }
+    private String modelFor(String provider) {
+        return switch (provider) { case "groq" -> groqModel; case "openrouter" -> openRouterModel; case "ollama" -> ollamaModel; default -> geminiModel; };
+    }
+    private RestClient clientFor(String provider) {
+        return switch (provider) { case "groq" -> groqClient; case "openrouter" -> openRouterClient; case "ollama" -> ollamaClient; default -> geminiClient; };
+    }
+    private boolean requiresApiKey(String provider) { return !"ollama".equals(provider); }
+    private String environmentKeyFor(String provider) {
+        return switch (provider) { case "groq" -> "GROQ_API_KEY"; case "openrouter" -> "OPENROUTER_API_KEY"; default -> "GEMINI_API_KEY"; };
+    }
+    private String cleanKey(String value) { return value == null ? "" : value.trim(); }
 
     private String safeText(String value) { return value == null ? "" : value; }
 
