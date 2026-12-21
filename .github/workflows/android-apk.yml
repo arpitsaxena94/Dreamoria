@@ -50,7 +50,7 @@ jobs:
 
       - name: Install Capacitor dependencies
         working-directory: dreamoria-android
-        run: npm ci
+        run: npm install
 
       - name: Generate Android project
         working-directory: dreamoria-android
