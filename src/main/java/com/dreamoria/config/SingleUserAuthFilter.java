@@ -22,6 +22,8 @@ public class SingleUserAuthFilter extends OncePerRequestFilter {
         return path.equals("/login.html")
                 || path.startsWith("/api/auth/")
                 || path.equals("/api/health")
+                || path.equals("/api/manga/top")
+                || path.equals("/api/manga/search")
                 || path.equals("/favicon.ico");
     }
 
