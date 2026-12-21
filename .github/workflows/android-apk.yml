@@ -28,11 +28,10 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android SDK packages
-        run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+      - name: Accept Android SDK licenses and install packages
+        run: |
+          yes | sdkmanager --licenses || true
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Install Capacitor dependencies
         working-directory: dreamoria-android
@@ -54,10 +53,10 @@ jobs:
           p = Path("android/app/src/main/AndroidManifest.xml")
           s = p.read_text()
           if "android.permission.INTERNET" not in s:
-              s = s.replace("<manifest", '<manifest', 1)
               end = s.find(">", s.find("<manifest"))
               s = s[:end + 1] + '\\n    <uses-permission android:name="android.permission.INTERNET" />' + s[end + 1:]
-          s = s.replace("<application", '<application android:usesCleartextTraffic="true"', 1)
+          if 'android:usesCleartextTraffic=' not in s:
+              s = s.replace("<application", '<application android:usesCleartextTraffic="true"', 1)
           p.write_text(s)
           PY
 
