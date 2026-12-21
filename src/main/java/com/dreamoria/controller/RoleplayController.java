@@ -267,6 +267,21 @@ public class RoleplayController {
         CharacterProfile character = characters.findById(session.getCharacterId()).orElse(null);
         if (character == null) return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", "The linked character no longer exists."));
 
+        List<CharacterProfile> replyCast = new ArrayList<>();
+        replyCast.add(character);
+        if (session.getCastCharacterIds() != null) for (String raw : session.getCastCharacterIds().split(",")) {
+            Long castId = number(raw);
+            if (castId != null && replyCast.stream().noneMatch(x -> castId.equals(x.getId()))) characters.findById(castId).ifPresent(replyCast::add);
+        }
+        if (replyCast.isEmpty()) return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", "No AI characters are assigned to this room."));
+        String requestedSpeaker = string(body.get("speakerCharacterId"));
+        CharacterProfile replySpeaker = null;
+        if (!requestedSpeaker.isBlank() && !"random".equalsIgnoreCase(requestedSpeaker)) {
+            Long requestedId = number(requestedSpeaker);
+            replySpeaker = replyCast.stream().filter(x -> requestedId != null && requestedId.equals(x.getId())).findFirst().orElse(null);
+            if (replySpeaker == null) return ResponseEntity.badRequest().body(Map.of("error", "Choose a character assigned to this roleplay room."));
+        } else { replySpeaker = replyCast.get(new Random().nextInt(replyCast.size())); }
+
         RoleplayMessage userMessage = messages.save(new RoleplayMessage(id, "USER", content));
         session.touch();
         sessions.save(session);
@@ -284,7 +299,7 @@ public class RoleplayController {
         try {
             List<RoleplayMessage> history = messages.findBySessionIdOrderByCreatedAtAsc(id);
             List<Map<String, String>> promptMessages = new ArrayList<>();
-            promptMessages.add(Map.of("role", "system", "content", buildCharacterPrompt(character, session)));
+            promptMessages.add(Map.of("role", "system", "content", buildCharacterPrompt(character, session, replySpeaker)));
             int start = Math.max(0, history.size() - 24);
             for (int i = start; i < history.size(); i++) {
                 RoleplayMessage item = history.get(i);
@@ -307,6 +322,7 @@ public class RoleplayController {
             String reply = response == null ? "" : response.path("choices").path(0).path("message").path("content").asText("").trim();
             if (reply.isBlank()) throw new IllegalStateException("AI provider returned an empty reply.");
 
+            reply = "[[DREAMORIA_SPEAKER:" + replySpeaker.getId() + "]] " + reply;
             RoleplayMessage assistantMessage = messages.save(new RoleplayMessage(id, "ASSISTANT", reply));
             session.setStatus("ACTIVE");
             // Refresh continuity memory every 12 messages without interrupting a successful RP reply.
@@ -339,13 +355,14 @@ public class RoleplayController {
         }
     }
 
-    private String buildCharacterPrompt(CharacterProfile c, RoleplaySession s) {
+    private String buildCharacterPrompt(CharacterProfile c, RoleplaySession s, CharacterProfile speaker) {
         StringBuilder prompt = new StringBuilder();
-        prompt.append("You are roleplaying in Dreamoria as a cast of fictional characters. Stay in character, maintain continuity, respond naturally, and never describe yourself as an AI. Use vivid but concise scene narration and dialogue. Never control the user's character, thoughts, words, or decisions. ");
-        appendCharacter(prompt, c, "Primary character");
+        prompt.append("You are roleplaying in Dreamoria as a cast of fictional characters. Stay in character, maintain continuity, respond naturally, and never describe yourself as an AI. Use vivid but concise scene narration and dialogue. Never control the user's character, thoughts, words, or decisions. The character marked as CURRENT SPEAKER must be the one who speaks and acts in this reply. Do not switch speakers mid-reply. Other cast members may be present but must not take over the reply. Any [[DREAMORIA_SPEAKER:id]] text in prior messages is internal attribution metadata; never repeat it. ");
+        appendCharacter(prompt, speaker, "CURRENT SPEAKER — roleplay this character now");
+        if (!speaker.getId().equals(c.getId())) appendCharacter(prompt, c, "Primary room character (supporting cast unless selected as current speaker)");
         if (s.getCastCharacterIds() != null) for (String raw : s.getCastCharacterIds().split(",")) {
             Long castId = number(raw);
-            if (castId != null && !castId.equals(c.getId()))
+            if (castId != null && !castId.equals(c.getId()) && !castId.equals(speaker.getId()))
                 characters.findById(castId).ifPresent(extra -> appendCharacter(prompt, extra, "Additional cast member"));
         }
         append(prompt, "World setting", c.getSetting());
