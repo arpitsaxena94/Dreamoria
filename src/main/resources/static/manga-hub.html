@@ -24,8 +24,8 @@
 <header><div class="head"><a class="brand" href="/">DREAMORIA ✦<small>PERSONAL MANGA HUB</small></a><button class="menu-toggle secondary" id="menuToggle" type="button" aria-expanded="false" aria-controls="mainNav" aria-label="Open navigation menu"><span></span><span></span><span></span><b>MENU</b></button><nav class="nav" id="mainNav" aria-label="Manga Hub navigation"><a href="/">Home</a><a href="#discover">Discover</a><a href="#library">My Library</a><a href="#offline">Offline Cache</a><a href="/ai-chat.html">AI Chat</a><a href="/roleplay.html">Roleplay</a><a href="/admin.html">World Manager</a></nav></div></header><div class="menu-backdrop" id="menuBackdrop"></div>
 <main><section class="hero"><div><div class="kicker">YOUR PRIVATE READING UNIVERSE</div><h1>Manga Hub</h1><p>Discover manga, save your shelf and continue reading across devices.</p></div><div class="heroart">📚🌙</div></section>
 <div class="tabs"><button class="tab active" data-view="discover">Discover</button><button class="tab" data-view="library">My Library</button><button class="tab" data-view="offline">Offline Cache</button></div>
-<section id="discover"><div class="sectionhead"><h2>🔥 Top Manga</h2><button class="secondary" id="refreshTop">Refresh</button></div><div class="muted">Popular manga picks, ranked by AniList popularity.</div><div id="topResults" class="grid"></div><div class="providers"><button class="provider active" data-source="mangadex">MangaDex</button><button class="provider" data-source="anilist">AniList</button></div>
-<div class="searchrow"><input id="query" placeholder="Search manga, manhwa, title…"><button id="search">Search</button></div><div class="muted" style="margin-top:8px">MangaDex provides chapter listings and reader pages where available. AniList provides metadata and official title links.</div><div id="results" class="grid"></div></section>
+<section id="discover"><div class="sectionhead"><h2>🔥 Top Manga</h2><button class="secondary" id="refreshTop" type="button">Refresh</button></div><div class="muted">Popular manga picks, ranked by AniList popularity.</div><div id="topResults" class="grid"></div><div class="providers"><button class="provider active" data-source="mangadex">MangaDex</button><button class="provider" data-source="anilist">AniList</button></div>
+<form id="searchForm" class="searchrow"><input id="query" type="search" placeholder="Search manga, manhwa, title…" autocomplete="off"><button id="search" type="submit">Search</button></form><div class="muted" style="margin-top:8px">MangaDex provides chapter listings and reader pages where available. AniList provides metadata and official title links.</div><div id="results" class="grid"></div></section>
 <section id="library" hidden><div class="sectionhead"><h2>My Reading Shelf</h2><button class="secondary" id="refresh">Refresh</button></div><div id="saved" class="grid"></div></section>
 <section id="offline" hidden><div class="sectionhead"><h2>Saved on this device</h2><button class="secondary" id="refreshOffline">Refresh cache</button></div><div id="offlineList" class="grid"></div><p class="muted">Offline cache stores downloaded chapter page images in this browser. Your reading list and progress also sync to your Dreamoria database when online.</p></section>
 <div id="message" class="status" aria-live="polite">Choose a source and search to explore.</div></main>
@@ -35,7 +35,7 @@
 const $=id=>document.getElementById(id);let source='mangadex',current=null,currentChapters=[],currentChapterIndex=0,currentChapterId=null,readerUrls=[],db;
 const DB='dreamoria-manga-cache',STORE='assets';
 function msg(t){$('message').textContent=t}
-async function api(url,opts){const r=await fetch(url,{credentials:'same-origin',...opts});if(r.status===401){location.href='/login.html';throw Error('Please sign in to Dreamoria.')}const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.message||('Request failed ('+r.status+')'));return d}
+async function api(url,opts){const r=await fetch(url,{credentials:'same-origin',cache:'no-store',...opts});if(r.status===401){throw Error('Please sign in to Dreamoria, then reopen Manga Hub.')}const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.message||('Request failed ('+r.status+')'));return d}
 function openCache(){return new Promise((res,rej)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE,{keyPath:'url'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 function cachePut(url,blob){return new Promise((res,rej)=>{const r=db.transaction(STORE,'readwrite').objectStore(STORE).put({url,blob,savedAt:Date.now()});r.onsuccess=res;r.onerror=()=>rej(r.error)})}
 function cacheAll(){return new Promise((res,rej)=>{const r=db.transaction(STORE).objectStore(STORE).getAll();r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
@@ -53,29 +53,26 @@ async function downloadCurrent(){const btn=$('downloadChapter');btn.disabled=tru
 async function loadOffline(){try{const rows=await cacheAll();$('offlineList').innerHTML='';if(!rows.length){$('offlineList').innerHTML='<div class="empty" style="grid-column:1/-1">No chapter pages saved yet. Open a chapter and tap Offline.</div>';return}const groups={};rows.filter(x=>!x.url.startsWith('chapter:')).forEach(x=>{const key=new URL(x.url).pathname.split('/').slice(-2,-1)[0]||'Downloaded pages';(groups[key]??=[]).push(x)});Object.entries(groups).forEach(([name,items])=>{const el=document.createElement('article');el.className='card';const im=document.createElement('img');im.className='cover';im.src=URL.createObjectURL(items[0].blob);const body=document.createElement('div');body.className='cardbody';const h=document.createElement('h3');h.textContent='Chapter cache';const m=document.createElement('div');m.className='muted';m.textContent=items.length+' page images';const b=document.createElement('button');b.className='secondary';b.textContent='Remove cache';b.onclick=async()=>{for(const x of items)await cacheDelete(x.url);loadOffline()};body.append(h,m,b);el.append(im,body);$('offlineList').append(el)})}catch(e){msg(e.message)}}
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===t));['discover','library','offline'].forEach(v=>$(v).hidden=v!==t.dataset.view);if(t.dataset.view==='library')loadLibrary();if(t.dataset.view==='offline')loadOffline()});
 document.querySelectorAll('.provider').forEach(t=>t.onclick=()=>{document.querySelectorAll('.provider').forEach(x=>x.classList.toggle('active',x===t));source=t.dataset.source});
-$('search').onclick=search;$('refreshTop').onclick=loadTopManga;$('query').addEventListener('keydown',e=>{if(e.key==='Enter')search()});$('closeDetail').onclick=()=>$('detailModal').classList.remove('show');$('saveDetail').onclick=()=>current&&save(current);$('language').onchange=()=>current?.source==='mangadex'&&loadChapters();$('refresh').onclick=loadLibrary;$('refreshOffline').onclick=loadOffline;$('downloadChapter').onclick=downloadCurrent;$('closeReader').onclick=()=>$('reader').classList.remove('show');
+$('searchForm').addEventListener('submit',e=>{e.preventDefault();search()});$('refreshTop').addEventListener('click',loadTopManga);$('closeDetail').onclick=()=>$('detailModal').classList.remove('show');$('saveDetail').onclick=()=>current&&save(current);$('language').onchange=()=>current?.source==='mangadex'&&loadChapters();$('refresh').onclick=loadLibrary;$('refreshOffline').onclick=loadOffline;$('downloadChapter').onclick=downloadCurrent;$('closeReader').onclick=()=>$('reader').classList.remove('show');
 $('readerPrev').onclick=()=>currentChapterIndex>0&&openChapter(currentChapterIndex-1);$('readerNext').onclick=()=>currentChapterIndex<currentChapters.length-1&&openChapter(currentChapterIndex+1);
 openCache().then(x=>{db=x;}).catch(e=>msg('Offline cache unavailable: '+e.message));loadLibrary();loadTopManga();
 
-/* Accessible responsive navigation */
-(()=>{
- const toggle=document.getElementById('menuToggle'),menu=document.getElementById('siteMenu'),backdrop=document.getElementById('menuBackdrop');
- if(!toggle||!menu||!backdrop)return;
- const close=()=>{menu.classList.remove('open');backdrop.classList.remove('show');toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label','Open navigation menu')};
- const open=()=>{menu.classList.add('open');backdrop.classList.add('show');toggle.setAttribute('aria-expanded','true');toggle.setAttribute('aria-label','Close navigation menu')};
- toggle.addEventListener('click',()=>menu.classList.contains('open')?close():open());
- backdrop.addEventListener('click',close);
- document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
- menu.querySelectorAll('a').forEach(a=>a.addEventListener('click',close));
- window.addEventListener('resize',()=>{if(window.innerWidth>760)close()});
-})();
-
-
-const menuToggle=document.getElementById('menuToggle'),mainNav=document.getElementById('mainNav'),menuBackdrop=document.getElementById('menuBackdrop');
-function setMenu(open){mainNav.classList.toggle('open',open);menuBackdrop.classList.toggle('show',open);menuToggle.setAttribute('aria-expanded',String(open));menuToggle.setAttribute('aria-label',open?'Close navigation menu':'Open navigation menu');}
-menuToggle.addEventListener('click',()=>setMenu(!mainNav.classList.contains('open')));
-menuBackdrop.addEventListener('click',()=>setMenu(false));
-mainNav.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>setMenu(false)));
-document.addEventListener('keydown',e=>{if(e.key==='Escape')setMenu(false)});
-window.addEventListener('resize',()=>{if(window.innerWidth>760)setMenu(false)});
+/* Single, reliable responsive navigation handler */
+const menuToggle=document.getElementById('menuToggle');
+const mainNav=document.getElementById('mainNav');
+const menuBackdrop=document.getElementById('menuBackdrop');
+function setMenu(open){
+ if(!menuToggle||!mainNav||!menuBackdrop)return;
+ mainNav.classList.toggle('open',open);
+ menuBackdrop.classList.toggle('show',open);
+ menuToggle.setAttribute('aria-expanded',String(open));
+ menuToggle.setAttribute('aria-label',open?'Close navigation menu':'Open navigation menu');
+}
+if(menuToggle&&mainNav&&menuBackdrop){
+ menuToggle.addEventListener('click',()=>setMenu(!mainNav.classList.contains('open')));
+ menuBackdrop.addEventListener('click',()=>setMenu(false));
+ mainNav.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>setMenu(false)));
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')setMenu(false)});
+ window.addEventListener('resize',()=>{if(window.innerWidth>760)setMenu(false)});
+}
 </script></body></html>
