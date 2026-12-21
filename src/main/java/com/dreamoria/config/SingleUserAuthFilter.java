@@ -14,6 +14,7 @@ import java.io.IOException;
 public class SingleUserAuthFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
+        if ("OPTIONS".equalsIgnoreCase(request.getMethod())) return true;
         String path = request.getRequestURI();
         return path.equals("/login.html")
                 || path.startsWith("/api/auth/")
