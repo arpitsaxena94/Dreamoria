@@ -269,7 +269,7 @@ public class RoleplayController {
     @PostMapping("/sessions/{id}/branches")
     public ResponseEntity<?> suggestBranches(@PathVariable Long id, @RequestBody Map<String, String> body) {
         if (!sessions.existsById(id)) return ResponseEntity.notFound().build();
-        String provider = "openai".equalsIgnoreCase(body.getOrDefault("provider", "gemini")) ? "openai" : "gemini";
+        String provider = normalizeProvider(body.getOrDefault("provider", "gemini"));
         List<RoleplayMessage> history = messages.findBySessionIdOrderByCreatedAtAsc(id);
         StringBuilder transcript = new StringBuilder();
         int start = Math.max(0, history.size() - 18);
