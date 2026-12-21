@@ -23,6 +23,20 @@ public class MangaHubController {
    .defaultHeader("Accept","application/json").defaultHeader("Content-Type","application/json").build();
  public MangaHubController(MangaLibraryRepository library){this.library=library;}
 
+ @GetMapping("/top")
+ public Map<String,Object> topManga(@RequestParam(defaultValue="1") int page){
+  String query="query ($page:Int){Page(page:$page,perPage:18){media(type:MANGA,sort:POPULARITY_DESC,isAdult:false){id title{romaji english native} description(asHtml:false) format status chapters averageScore genres coverImage{large extraLarge} siteUrl}}}";
+  JsonNode body=aniList.post().body(Map.of("query",query,"variables",Map.of("page",Math.max(1,Math.min(page,10))))).retrieve().body(JsonNode.class);
+  List<Map<String,Object>> out=new ArrayList<>();JsonNode nodes=body==null?null:body.path("data").path("Page").path("media");
+  if(nodes!=null&&nodes.isArray())for(JsonNode n:nodes){
+   JsonNode t=n.path("title");String title=text(t,"english",text(t,"romaji","Untitled"));
+   out.add(item("anilist",n.path("id").asText(),title,n.path("coverImage").path("extraLarge").asText(n.path("coverImage").path("large").asText("")),
+    n.path("description").asText(""),n.path("format").asText("MANGA"),n.path("chapters").isNumber()?n.path("chapters").asInt():null,
+    n.path("averageScore").asText(""),n.path("siteUrl").asText("")));
+  }
+  return Map.of("source","anilist","sort","POPULARITY_DESC","results",out);
+ }
+
  @GetMapping("/search")
  public Map<String,Object> search(@RequestParam(defaultValue="mangadex") String source,@RequestParam String q,
    @RequestParam(defaultValue="1") int page) {
