@@ -12,7 +12,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/auth")
-@CrossOrigin(origins = {"https://pillu-ai.onrender.com", "https://localhost", "capacitor://localhost", "http://localhost:5173"}, allowCredentials = "true")
+@CrossOrigin(origins = {"https://pillu-ai.onrender.com", "https://localhost", "capacitor://localhost", "http://localhost:5173", "http://localhost:4173"}, allowCredentials = "true")
 public class AuthController {
     @Value("${DREAMORIA_OWNER_USERNAME:}")
     private String ownerUsername;
