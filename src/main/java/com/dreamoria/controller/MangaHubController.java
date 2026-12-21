@@ -63,7 +63,16 @@ public class MangaHubController {
   if(q.isBlank()) return Map.of("results",List.of(),"source",source);
   int p=Math.max(1,Math.min(page,100));
   if("anilist".equalsIgnoreCase(source)) return searchAniList(q,p);
-  if("mangadex".equalsIgnoreCase(source)) return searchMangaDex(q,p);
+  if("mangadex".equalsIgnoreCase(source)) {
+   try {
+    Map<String,Object> result=searchMangaDex(q,p);
+    if(!((List<?>)result.getOrDefault("results",List.of())).isEmpty()) return result;
+   } catch(RestClientException ignored) { }
+   Map<String,Object> fallback=searchAniList(q,p);
+   fallback.put("fallback",true);
+   fallback.put("message","MangaDex is temporarily unavailable; showing AniList results instead.");
+   return fallback;
+  }
   throw new IllegalArgumentException("Supported sources: anilist, mangadex");
  }
  private Map<String,Object> searchAniList(String q,int page){
