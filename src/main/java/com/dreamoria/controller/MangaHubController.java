@@ -41,7 +41,7 @@ public class MangaHubController {
     String cover="";
     for(JsonNode rel:n.path("relationships"))if("cover_art".equals(rel.path("type").asText())){
      String file=rel.path("attributes").path("fileName").asText("");
-     if(!file.isBlank())cover="https://uploads.mangadex.org/covers/"+n.path("id").asText()+"/"+file+".256.jpg";
+     if(!file.isBlank())cover="/api/manga/cover/"+n.path("id").asText()+"/"+file+".256.jpg";
     }
     if(!title.isBlank())out.add(item("mangadex",n.path("id").asText(),title,cover,
      localized(attrs.path("description")),attrs.path("publicationDemographic").asText("Manga"),
@@ -102,7 +102,7 @@ public class MangaHubController {
    String desc=localized(a.path("description"));String cover="";
    for(JsonNode rel:n.path("relationships")) if("cover_art".equals(rel.path("type").asText())){
     String file=rel.path("attributes").path("fileName").asText("");
-    if(!file.isBlank())cover="https://uploads.mangadex.org/covers/"+n.path("id").asText()+"/"+file+".256.jpg";
+    if(!file.isBlank())cover="/api/manga/cover/"+n.path("id").asText()+"/"+file+".256.jpg";
    }
    out.add(item("mangadex",n.path("id").asText(),title,cover,desc,a.path("publicationDemographic").asText("Manga"),
     null,"", "https://mangadex.org/title/"+n.path("id").asText()));
