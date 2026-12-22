@@ -1,0 +1,150 @@
+package com.dreamoria.controller;
+
+import com.dreamoria.model.*;
+import com.dreamoria.repo.*;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.JsonNode;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.*;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.client.RestClient;
+import java.util.*;
+
+/**
+ * Additive roleplay feature API. It stores feature state separately from the
+ * existing session/message tables so current conversations are never rewritten.
+ */
+@RestController
+@RequestMapping("/api/roleplay/sessions/{id}/features")
+@CrossOrigin(origins = "*")
+public class RoleplayFeatureController {
+    private final RoleplayFeatureStateRepository states;
+    private final RoleplaySessionRepository sessions;
+    private final CharacterRepository characters;
+    private final RoleplayMessageRepository messages;
+    private final ObjectMapper mapper;
+    private final String geminiKey;
+    private final String geminiModel;
+    private final RestClient ai;
+    private final String pilluWebhook;
+
+    public RoleplayFeatureController(RoleplayFeatureStateRepository states,
+            RoleplaySessionRepository sessions, CharacterRepository characters,
+            RoleplayMessageRepository messages, ObjectMapper mapper,
+            @Value("${dreamoria.ai.gemini.api-key:}") String geminiKey,
+            @Value("${dreamoria.ai.gemini.model:gemini-2.5-flash}") String geminiModel,
+            @Value("${dreamoria.ai.gemini.base-url:https://generativelanguage.googleapis.com/v1beta/openai}") String baseUrl,
+            @Value("${dreamoria.pillu.webhook-url:}") String pilluWebhook) {
+        this.states = states; this.sessions = sessions; this.characters = characters;
+        this.messages = messages; this.mapper = mapper;
+        this.geminiKey = geminiKey == null ? "" : geminiKey.trim();
+        this.geminiModel = geminiModel;
+        String base = baseUrl.endsWith("/") ? baseUrl : baseUrl + "/";
+        this.ai = RestClient.builder().baseUrl(base).build();
+        this.pilluWebhook = pilluWebhook == null ? "" : pilluWebhook.trim();
+    }
+
+    @GetMapping
+    public ResponseEntity<?> get(@PathVariable Long id) {
+        if (!sessions.existsById(id)) return ResponseEntity.notFound().build();
+        try {
+            Map<String,Object> state = states.findBySessionId(id)
+                .map(x -> read(x.getStateJson())).orElseGet(this::defaults);
+            return ResponseEntity.ok(state);
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().body(Map.of("error", "Could not read roleplay feature state."));
+        }
+    }
+
+    @PutMapping
+    public ResponseEntity<?> save(@PathVariable Long id, @RequestBody Map<String,Object> body) {
+        if (!sessions.existsById(id)) return ResponseEntity.notFound().build();
+        try {
+            Map<String,Object> merged = defaults();
+            states.findBySessionId(id).ifPresent(x -> merged.putAll(read(x.getStateJson())));
+            for (String key : List.of("relationships","npcSystem","world","branches","voice","notifications"))
+                if (body.containsKey(key)) merged.put(key, body.get(key));
+            String json = mapper.writeValueAsString(merged);
+            RoleplayFeatureState row = states.findBySessionId(id).orElseGet(() -> new RoleplayFeatureState(id, "{}"));
+            row.setStateJson(json);
+            states.save(row);
+            return ResponseEntity.ok(merged);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Feature settings could not be saved."));
+        }
+    }
+
+    @PostMapping("/generate")
+    public ResponseEntity<?> generate(@PathVariable Long id, @RequestBody Map<String,Object> body) {
+        Optional<RoleplaySession> sessionOpt = sessions.findById(id);
+        if (sessionOpt.isEmpty()) return ResponseEntity.notFound().build();
+        if (geminiKey.isBlank()) return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+            .body(Map.of("error", "Gemini API key is not configured for Dreamoria."));
+        String feature = String.valueOf(body.getOrDefault("feature", "world"));
+        Set<String> allowed = Set.of("relationships","npcSystem","world","branches");
+        if (!allowed.contains(feature)) return ResponseEntity.badRequest().body(Map.of("error","Unsupported AI feature."));
+        RoleplaySession session = sessionOpt.get();
+        CharacterProfile character = characters.findById(session.getCharacterId()).orElse(null);
+        List<RoleplayMessage> history = messages.findBySessionIdOrderByCreatedAtAsc(id);
+        StringBuilder context = new StringBuilder();
+        int from = Math.max(0, history.size()-14);
+        for (int i=from;i<history.size();i++) {
+            RoleplayMessage m=history.get(i);
+            context.append(m.getRole()).append(": ").append(m.getContent()).append("\n");
+        }
+        String characterInfo = character == null ? "" : "Character: "+character.getName()+"\nPersonality: "+character.getPersonality()+"\nBackstory: "+character.getBackstory();
+        String instructions = switch(feature) {
+            case "relationships" -> "Create a concise relationship/memory update: current bond, trust (0-100), affection (0-100), important shared memories, promises, conflicts and next emotional beat. Do not invent facts not supported by context; label inferences.";
+            case "npcSystem" -> "Create an autonomous NPC activity plan with 3 believable off-screen actions, each with trigger, action, dialogue hook and consequence. Keep NPCs consistent with the story.";
+            case "branches" -> "Create three meaningfully different next-story choices and three distinct possible endings. Format as clear numbered choices followed by ending titles and short descriptions.";
+            default -> "Simulate the living world: advance time, weather, ambient events, NPC activity and 2 story hooks. Keep continuity and avoid overriding user decisions.";
+        };
+        try {
+            Map<String,Object> request = new LinkedHashMap<>();
+            request.put("model",geminiModel); request.put("temperature",0.8);
+            request.put("messages",List.of(
+                Map.of("role","system","content","You are Dreamoria's continuity-aware roleplay game master. Never control the user's character. Be specific, immersive and consistent. "+instructions),
+                Map.of("role","user","content","Room: "+session.getTitle()+"\nScene: "+session.getScene()+"\nScenario: "+session.getScenario()+"\nExisting memory: "+session.getStoryMemory()+"\n"+characterInfo+"\nRecent conversation:\n"+context)
+            ));
+            JsonNode response=ai.post().uri("chat/completions").headers(h->h.setBearerAuth(geminiKey))
+                .contentType(MediaType.APPLICATION_JSON).body(request).retrieve().body(JsonNode.class);
+            String output=response==null?"":response.path("choices").path(0).path("message").path("content").asText("").trim();
+            if(output.isBlank()) throw new IllegalStateException("Empty AI response");
+            return ResponseEntity.ok(Map.of("feature",feature,"content",output));
+        } catch(Exception e) {
+            return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(Map.of("error","AI generation failed. Check Gemini configuration and try again."));
+        }
+    }
+
+    @PostMapping("/notify")
+    public ResponseEntity<?> notifyPillu(@PathVariable Long id, @RequestBody Map<String,Object> body) {
+        if (!sessions.existsById(id)) return ResponseEntity.notFound().build();
+        if (pilluWebhook.isBlank()) return ResponseEntity.ok(Map.of("saved",true,"pilluConnected",false,
+            "message","Notification preferences can be saved here. Set DREAMORIA_PILLU_WEBHOOK_URL on Render to forward events to Pillu AI."));
+        try {
+            Map<String,Object> payload = new LinkedHashMap<>(body);
+            payload.put("source","Dreamoria"); payload.put("sessionId",id);
+            ai.post().uri(pilluWebhook).contentType(MediaType.APPLICATION_JSON).body(payload).retrieve().toBodilessEntity();
+            return ResponseEntity.ok(Map.of("saved",true,"pilluConnected",true));
+        } catch(Exception e) {
+            return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(Map.of("saved",true,"pilluConnected",false,
+                "message","Preferences saved, but Pillu webhook delivery failed."));
+        }
+    }
+
+    private Map<String,Object> defaults() {
+        Map<String,Object> m=new LinkedHashMap<>();
+        m.put("relationships",Map.of("notes","","trust",50,"affection",50));
+        m.put("npcSystem",Map.of("enabled",false,"rules",""));
+        m.put("world",Map.of("time","Morning","weather","Clear","state",""));
+        m.put("branches",Map.of("active","Main Story","choices","","endings",""));
+        m.put("voice",Map.of("enabled",true,"emotion","neutral","rate",1.0));
+        m.put("notifications",Map.of("enabled",false,"greetings",true,"reminders",true,"events",true));
+        return m;
+    }
+    private Map<String,Object> read(String json) {
+        try { return mapper.readValue(json,new TypeReference<Map<String,Object>>(){}); }
+        catch(Exception e) { return defaults(); }
+    }
+}
