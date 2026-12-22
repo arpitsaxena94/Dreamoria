@@ -4,11 +4,11 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name="roleplay_relationships", uniqueConstraints=@UniqueConstraint(columnNames={"sessionId","characterId"}))
+@Table(name="roleplay_relationships", uniqueConstraints=@UniqueConstraint(columnNames={"session_id","character_id"}))
 public class RoleplayRelationship {
  @Id @GeneratedValue(strategy=GenerationType.IDENTITY) private Long id;
- @Column(nullable=false) private Long sessionId;
- @Column(nullable=false) private Long characterId;
+ @Column(name="session_id",nullable=false) private Long sessionId;
+ @Column(name="character_id",nullable=false) private Long characterId;
  @Column(length=160) private String characterName;
  @Column(length=40) private String bondType="ACQUAINTANCE";
  private int trust=0, affection=0, friendship=0, rivalry=0;
