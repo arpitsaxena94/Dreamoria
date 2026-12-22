@@ -342,6 +342,40 @@ public class RoleplayController {
         return ResponseEntity.ok(sessions.save(s));
     }
 
+    @PostMapping("/generate-plot")
+    public ResponseEntity<?> generateRoomPlot(@RequestBody Map<String, Object> body) {
+        Long characterId = number(body.get("characterId"));
+        CharacterProfile character = characterId == null ? null : characters.findById(characterId).orElse(null);
+        if (characterId != null && character == null) return ResponseEntity.badRequest().body(Map.of("error", "Selected character was not found."));
+        String provider = normalizeProvider(string(body.get("provider")));
+        String roomType = string(body.get("roomType"));
+        String customRoomName = string(body.get("customRoomName"));
+        String scene = string(body.get("scene"));
+        String title = string(body.get("title"));
+        String existing = string(body.get("existingScenario"));
+        String characterContext = character == null ? "No character selected yet." :
+            "Character: " + safe(character.getName()) + "\nRole: " + safe(character.getRole()) +
+            "\nPersonality: " + safe(character.getPersonality()) + "\nBio: " + safe(character.getBio()) +
+            "\nBackstory: " + safe(character.getBackstory()) + "\nSetting: " + safe(character.getSetting());
+        String prompt = "Create a compelling, playable roleplay opening plot for Dreamoria. " +
+            "Write 3-6 immersive paragraphs (roughly 180-350 words), in second person for the user-facing setup. " +
+            "Establish the world, atmosphere, immediate situation, character motivations, a clear opening conflict or hook, " +
+            "and leave the user's character fully in control: never write the user's dialogue, actions, thoughts, or decisions. " +
+            "Keep continuity with any supplied existing notes; do not add meta commentary, headings, or markdown. " +
+            "\nRoom category: " + roomType + (customRoomName.isBlank() ? "" : " (" + customRoomName + ")") +
+            "\nScene/location: " + scene + "\nRoom title: " + title + "\n" + characterContext +
+            "\nExisting notes to expand or refine: " + (existing.isBlank() ? "(none)" : existing);
+        try {
+            String plot = generateText(provider,
+                "You are Dreamoria's expert anime, fantasy and slice-of-life roleplay plot writer. Create vivid, coherent, interactive story setups that fit the character and room. Never control the user's persona.",
+                prompt);
+            return ResponseEntity.ok(Map.of("plot", plot));
+        } catch (RestClientException | IllegalStateException ex) {
+            log.warn("Room plot generation failed: {}", safeProviderError(ex.getMessage()));
+            return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(Map.of("error", safeProviderError(ex.getMessage())));
+        }
+    }
+
     @PostMapping("/sessions/{id}/summary")
     public ResponseEntity<?> generateSummary(@PathVariable Long id, @RequestBody Map<String, String> body) {
         Optional<RoleplaySession> found = sessions.findById(id);
