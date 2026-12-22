@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - 'dreamoria-android/**'
+      - 'src/main/resources/static/roleplay.html'
       - '.github/workflows/android-apk.yml'
 
 permissions:
