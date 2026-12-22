@@ -62,6 +62,10 @@ public class RoleplayController {
             RoleplaySessionRepository sessions,
             RoleplayMessageRepository messages,
             RoleplayTrailRepository trails,
+            RoleplayRelationshipRepository relationships,
+            RoleplayWorldStateRepository worldStates,
+            RoleplayStoryBranchRepository storyBranches,
+            PilluRoleplayNotificationRepository pilluNotifications,
             RoleplayFeatureStateRepository featureStates,
             @Value("${dreamoria.ai.gemini.base-url:https://generativelanguage.googleapis.com/v1beta/openai}") String geminiBaseUrl,
             @Value("${dreamoria.ai.gemini.api-key:}") String geminiApiKey,
@@ -78,6 +82,10 @@ public class RoleplayController {
         this.sessions = sessions;
         this.messages = messages;
         this.trails = trails;
+        this.relationships = relationships;
+        this.worldStates = worldStates;
+        this.storyBranches = storyBranches;
+        this.pilluNotifications = pilluNotifications;
         this.featureStates = featureStates;
         this.geminiApiKey = cleanKey(geminiApiKey);
         this.groqApiKey = cleanKey(groqApiKey);
