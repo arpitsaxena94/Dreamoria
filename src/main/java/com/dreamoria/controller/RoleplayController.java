@@ -8,6 +8,7 @@ import com.dreamoria.repo.CharacterRepository;
 import com.dreamoria.repo.RoleplayMessageRepository;
 import com.dreamoria.repo.RoleplaySessionRepository;
 import com.dreamoria.repo.RoleplayTrailRepository;
+import com.dreamoria.repo.RoleplayFeatureStateRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -31,6 +32,7 @@ public class RoleplayController {
     private final RoleplaySessionRepository sessions;
     private final RoleplayMessageRepository messages;
     private final RoleplayTrailRepository trails;
+    private final RoleplayFeatureStateRepository featureStates;
     private final RestClient geminiClient;
     private final RestClient groqClient;
     private final RestClient openRouterClient;
@@ -48,6 +50,7 @@ public class RoleplayController {
             RoleplaySessionRepository sessions,
             RoleplayMessageRepository messages,
             RoleplayTrailRepository trails,
+            RoleplayFeatureStateRepository featureStates,
             @Value("${dreamoria.ai.gemini.base-url:https://generativelanguage.googleapis.com/v1beta/openai}") String geminiBaseUrl,
             @Value("${dreamoria.ai.gemini.api-key:}") String geminiApiKey,
             @Value("${dreamoria.ai.gemini.model:gemini-2.5-flash}") String geminiModel,
@@ -63,6 +66,7 @@ public class RoleplayController {
         this.sessions = sessions;
         this.messages = messages;
         this.trails = trails;
+        this.featureStates = featureStates;
         this.geminiApiKey = cleanKey(geminiApiKey);
         this.groqApiKey = cleanKey(groqApiKey);
         this.openRouterApiKey = cleanKey(openRouterApiKey);
@@ -561,6 +565,7 @@ public class RoleplayController {
         append(prompt, "Scenario", s.getScenario());
         append(prompt, "Previous story recap", s.getStorySummary());
         append(prompt, "Persistent story memory and continuity facts", s.getStoryMemory());
+        featureStates.findBySessionId(s.getId()).ifPresent(state -> append(prompt, "Dreamoria living-world feature state (relationships, NPC activity rules, world simulation, branching story, voice emotion and notification preferences)", state.getStateJson()));
         prompt.append("\nIn group scenes, distinguish each character's voice and personality. Do not make every character speak in every reply. Keep replies engaging, usually 1–3 short paragraphs. Match the user's language.");
         return prompt.toString();
     }
