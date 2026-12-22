@@ -281,7 +281,7 @@ $('editRoomForm').addEventListener('submit',async e=>{
  try{
   const updated=await api('/api/roleplay/sessions/'+activeSession.id,{method:'PUT',body:JSON.stringify({title:$('editTitle').value.trim(),characterId:primaryId,characterIds,scenario:composeScenario($('editScenario').value.trim(),roomTypeValue('editRoomType','editCustomRoomName'),sceneFromScenario(activeSession.scenario),playerMetaFromScenario(activeSession.scenario)),roomType:roomTypeValue('editRoomType','editCustomRoomName')})});
   activeSession=updated;const index=sessions.findIndex(s=>Number(s.id)===Number(updated.id));if(index>=0)sessions[index]=updated;
-  activeCharacter=characters.find(c=>Number(c.id)===primaryId)||null;
+  activeCharacter=characters.find(c=>Number(c.id)===primaryId)||null;await loadStudioSettingsForActiveRoom();applyStudio();
   $('chatAvatar').innerHTML=avatar(activeCharacter);$('chatName').textContent=activeCharacter?.name||'Roleplay';$('chatSub').textContent=updated.title;
   populateReplyCharacters();renderSessions();$('editRoomModal').classList.remove('open');
   $('notice').textContent='Room settings saved. AI reply choices now use only this room’s assigned cast.';$('notice').hidden=false;
