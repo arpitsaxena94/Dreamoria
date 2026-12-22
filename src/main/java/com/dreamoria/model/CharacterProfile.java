@@ -69,6 +69,9 @@ public class CharacterProfile {
     @Column(columnDefinition = "TEXT")
     private String studioSettings;
 
+    @Column(name = "character_memory", columnDefinition = "TEXT")
+    private String characterMemory;
+
     public CharacterProfile() {
     }
 
@@ -155,4 +158,7 @@ public class CharacterProfile {
 
     public String getStudioSettings() { return studioSettings; }
     public void setStudioSettings(String studioSettings) { this.studioSettings = studioSettings; }
+
+    public String getCharacterMemory() { return characterMemory; }
+    public void setCharacterMemory(String characterMemory) { this.characterMemory = characterMemory; }
 }
