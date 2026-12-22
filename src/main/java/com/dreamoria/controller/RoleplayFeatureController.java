@@ -93,13 +93,13 @@ public class RoleplayFeatureController {
             RoleplayMessage m=history.get(i);
             String line=String.valueOf(m.getContent());
             if(line.length()>1200) line=line.substring(0,1200)+"…";
-            context.append(m.getRole()).append(": ").append(line).append("\\n");
+            context.append(m.getRole()).append(": ").append(line).append("\n");
         }
         Map<String,Object> savedState=states.findBySessionId(id).map(x->read(x.getStateJson())).orElseGet(this::defaults);
         String relationshipMemory=String.valueOf(savedState.getOrDefault("relationships",Map.of()));
         String branchMemory=String.valueOf(savedState.getOrDefault("branches",Map.of()));
         String studioMemory=String.valueOf(savedState.getOrDefault("storyStudio",Map.of()));
-        String characterInfo = character == null ? "" : "Character: "+character.getName()+"\\nPersonality: "+character.getPersonality()+"\\nBackstory: "+character.getBackstory();
+        String characterInfo = character == null ? "" : "Character: "+character.getName()+"\nPersonality: "+character.getPersonality()+"\nBackstory: "+character.getBackstory();
         String userDirection = String.valueOf(body.getOrDefault("prompt", ""));
         String instructions = switch(feature) {
             case "relationships" -> "Update persistent relationship memory using ONLY events supported by the conversation. Return exactly: TRUST: <0-100 integer>; AFFECTION: <0-100 integer>; MEMORY NOTES: <concise notes>. Consider saved baseline scores and change gradually, not dramatically, unless a major event justifies it. Track friendship, affection, jealousy, rivalry, trust, promises and unresolved conflicts. Clearly mark uncertain inferences.";
