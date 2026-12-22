@@ -63,7 +63,7 @@ public class RoleplayFeatureController {
         try {
             Map<String,Object> merged = defaults();
             states.findBySessionId(id).ifPresent(x -> merged.putAll(read(x.getStateJson())));
-            for (String key : List.of("relationships","npcSystem","world","branches","voice","notifications"))
+            for (String key : List.of("relationships","npcSystem","world","branches","voice","notifications","storyStudio","timeline","travel","cast","music"))
                 if (body.containsKey(key)) merged.put(key, body.get(key));
             String json = mapper.writeValueAsString(merged);
             RoleplayFeatureState row = states.findBySessionId(id).orElseGet(() -> new RoleplayFeatureState(id, "{}"));
@@ -82,7 +82,7 @@ public class RoleplayFeatureController {
         if (geminiKey.isBlank()) return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
             .body(Map.of("error", "Gemini API key is not configured for Dreamoria."));
         String feature = String.valueOf(body.getOrDefault("feature", "world"));
-        Set<String> allowed = Set.of("relationships","npcSystem","world","branches");
+        Set<String> allowed = Set.of("relationships","npcSystem","world","branches","plot","twist","scene","travel","character","npcConversation","replay");
         if (!allowed.contains(feature)) return ResponseEntity.badRequest().body(Map.of("error","Unsupported AI feature."));
         RoleplaySession session = sessionOpt.get();
         CharacterProfile character = characters.findById(session.getCharacterId()).orElse(null);
@@ -98,6 +98,13 @@ public class RoleplayFeatureController {
             case "relationships" -> "Create a concise relationship/memory update: current bond, trust (0-100), affection (0-100), important shared memories, promises, conflicts and next emotional beat. Do not invent facts not supported by context; label inferences.";
             case "npcSystem" -> "Create an autonomous NPC activity plan with 3 believable off-screen actions, each with trigger, action, dialogue hook and consequence. Keep NPCs consistent with the story.";
             case "branches" -> "Create three meaningfully different next-story choices and three distinct possible endings. Format as clear numbered choices followed by ending titles and short descriptions.";
+            case "plot" -> "Write a continuity-aware next chapter with emotional stakes, suspense, suitable romance/comedy/conflict, an earned twist and cliffhanger. Never decide the user's actions.";
+            case "twist" -> "Create one surprising but earned plot twist with subtle foreshadowing, consequences and a playable scene hook.";
+            case "scene" -> "Write a cinematic scene transition with sensory details, atmosphere, character entrances and a natural opening for the user.";
+            case "travel" -> "Create a believable journey to the requested destination, updating world time/weather and ending with an arrival hook.";
+            case "character" -> "Create a character profile card: visual design prompt, voice/personality, goals, secret, fear, relationship hooks and backstory. Mark invented details as proposals.";
+            case "npcConversation" -> "Write a short autonomous conversation between present NPCs that reveals goals and creates an interaction opportunity. Never speak for the user's character.";
+            case "replay" -> "Create a chronological recap of recent scenes with locations, characters, emotional beats and unresolved hooks.";
             default -> "Simulate the living world: advance time, weather, ambient events, NPC activity and 2 story hooks. Keep continuity and avoid overriding user decisions.";
         };
         try {
@@ -141,6 +148,11 @@ public class RoleplayFeatureController {
         m.put("branches",Map.of("active","Main Story","choices","","endings",""));
         m.put("voice",Map.of("enabled",true,"emotion","neutral","rate",1.0));
         m.put("notifications",Map.of("enabled",false,"greetings",true,"reminders",true,"events",true));
+        m.put("storyStudio",Map.of("genre","Anime Adventure","pacing","Balanced","stakes","Emotional","prompt",""));
+        m.put("timeline",Map.of("events",List.of(),"savePoints",List.of()));
+        m.put("travel",Map.of("location","Home","destination",""));
+        m.put("cast",Map.of("voiceProfile","default","mood","neutral","goals","","secret","","visualPrompt",""));
+        m.put("music",Map.of("url","","enabled",false));
         return m;
     }
     private Map<String,Object> read(String json) {
