@@ -9,7 +9,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.nio.file.*;
+import java.nio.file.*;\nimport java.nio.file.StandardCopyOption;
 import java.time.Duration;
 import java.util.*;
 
@@ -72,6 +72,29 @@ public class PortraitController {
             return ResponseEntity.status(HttpStatus.GATEWAY_TIMEOUT).body(Map.of("error", "Image generation timed out. Please try again."));
         } catch (Exception ex) {
             return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(Map.of("error", "Portrait generation failed: " + ex.getMessage()));
+        }
+    }
+
+    @PostMapping("/upload")
+    public ResponseEntity<?> upload(@RequestParam("file") org.springframework.web.multipart.MultipartFile file) {
+        try {
+            if (file == null || file.isEmpty()) return ResponseEntity.badRequest().body(Map.of("error", "Choose an image to upload."));
+            if (file.getSize() > 5L * 1024 * 1024) return ResponseEntity.badRequest().body(Map.of("error", "Image must be 5 MB or smaller."));
+            String type = file.getContentType() == null ? "" : file.getContentType().toLowerCase(Locale.ROOT);
+            String extension = switch (type) {
+                case "image/jpeg", "image/jpg" -> ".jpg";
+                case "image/png" -> ".png";
+                case "image/webp" -> ".webp";
+                case "image/gif" -> ".gif";
+                default -> "";
+            };
+            if (extension.isEmpty()) return ResponseEntity.badRequest().body(Map.of("error", "Use a JPG, PNG, WebP or GIF image."));
+            Files.createDirectories(portraitDir);
+            String filename = UUID.randomUUID() + extension;
+            Files.copy(file.getInputStream(), portraitDir.resolve(filename), StandardCopyOption.REPLACE_EXISTING);
+            return ResponseEntity.ok(Map.of("done", true, "image", "/api/portraits/files/" + filename));
+        } catch (Exception ex) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("error", "Image upload failed: " + ex.getMessage()));
         }
     }
 
