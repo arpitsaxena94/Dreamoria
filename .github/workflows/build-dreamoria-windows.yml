@@ -1,0 +1,70 @@
+name: Build Dreamoria Windows Installer
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'pom.xml'
+      - 'src/**'
+      - 'dreamoria-desktop-package/**'
+      - '.github/workflows/build-dreamoria-windows.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: dreamoria-desktop-package/package.json
+
+      - name: Build Spring Boot backend
+        run: mvn -B clean package -DskipTests
+
+      - name: Prepare bundled backend and Java runtime
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $desktop = Join-Path $PWD 'dreamoria-desktop-package'
+          $resources = Join-Path $desktop 'resources'
+          $backend = Join-Path $resources 'backend'
+          $runtime = Join-Path $resources 'runtime'
+          New-Item -ItemType Directory -Force -Path $backend | Out-Null
+          $jar = Get-ChildItem (Join-Path $PWD 'target') -Filter '*.jar' |
+            Where-Object { $_.Name -notlike '*.original' } |
+            Select-Object -First 1
+          if (-not $jar) { throw 'Spring Boot executable JAR not found in target.' }
+          Copy-Item $jar.FullName (Join-Path $backend 'dreamoria.jar') -Force
+          if (Test-Path $runtime) { Remove-Item $runtime -Recurse -Force }
+          jlink --add-modules java.base,java.compiler,java.desktop,java.instrument,java.logging,java.management,java.naming,java.net.http,java.prefs,java.scripting,java.security.jgss,java.sql,java.xml,jdk.crypto.ec,jdk.unsupported --strip-debug --no-man-pages --no-header-files --compress=2 --output $runtime
+          if (-not (Test-Path (Join-Path $runtime 'bin/java.exe'))) { throw 'Bundled Java runtime creation failed.' }
+
+      - name: Build NSIS installer
+        working-directory: dreamoria-desktop-package
+        run: |
+          npm install
+          npm run dist:win
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: Dreamoria-Windows-Installer
+          path: dreamoria-desktop-package/release/*.exe
+          if-no-files-found: error
+          retention-days: 14
