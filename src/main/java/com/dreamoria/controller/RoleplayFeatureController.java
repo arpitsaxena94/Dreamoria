@@ -82,7 +82,7 @@ public class RoleplayFeatureController {
         if (geminiKey.isBlank()) return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
             .body(Map.of("error", "Gemini API key is not configured for Dreamoria."));
         String feature = String.valueOf(body.getOrDefault("feature", "world"));
-        Set<String> allowed = Set.of("relationships","npcSystem","world","branches","plot","twist","scene","travel","character","npcConversation","replay");
+        Set<String> allowed = Set.of("relationships","npcSystem","world","branches","plot","twist","scene","travel","character","npcConversation","replay","entry","groupChat");
         if (!allowed.contains(feature)) return ResponseEntity.badRequest().body(Map.of("error","Unsupported AI feature."));
         RoleplaySession session = sessionOpt.get();
         CharacterProfile character = characters.findById(session.getCharacterId()).orElse(null);
@@ -105,6 +105,8 @@ public class RoleplayFeatureController {
             case "travel" -> "Create a believable journey to the requested destination, updating world time/weather and ending with an arrival hook.";
             case "character" -> "Create a character profile card: visual design prompt, voice/personality, goals, secret, fear, relationship hooks and backstory. Mark invented details as proposals.";
             case "npcConversation" -> "Write a short autonomous conversation between present NPCs that reveals goals and creates an interaction opportunity. Never speak for the user's character.";
+            case "entry" -> "Write a vivid, dramatic entrance for the named assigned character, with physical action, atmosphere, dialogue and a playable hook. Do not control the user's character.";
+            case "groupChat" -> "Write a multi-character dialogue scene. Every line must use the exact format Character Name: dialogue. Keep each character's voice distinct, let characters respond to one another, and never speak for the user.";
             case "replay" -> "Create a chronological recap of recent scenes with locations, characters, emotional beats and unresolved hooks.";
             default -> "Simulate the living world: advance time, weather, ambient events, NPC activity and 2 story hooks. Keep continuity and avoid overriding user decisions.";
         };
