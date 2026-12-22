@@ -106,7 +106,7 @@ public class RoleplayController {
         if (title.isBlank()) title = character.get().getName() + " — New Roleplay";
         if (title.length() > 180) title = title.substring(0, 180);
         String scenario = string(body.get("scenario"));
-        if (scenario.length() > 5000) scenario = scenario.substring(0, 5000);
+        if (scenario.length() > 20000) return ResponseEntity.badRequest().body(Map.of("error", "Room scenario is too long (maximum 20,000 characters)."));
 
         RoleplaySession session = new RoleplaySession();
         session.setCharacterId(characterId);
@@ -114,6 +114,10 @@ public class RoleplayController {
         session.setScenario(scenario);
         String requestedRoomType = string(body.get("roomType"));
         session.setRoomType(requestedRoomType.isBlank() ? "Lounge" : requestedRoomType.substring(0, Math.min(120, requestedRoomType.length())));
+        String customRoomName = string(body.get("customRoomName"));
+        session.setCustomRoomName("Custom Room".equalsIgnoreCase(session.getRoomType()) ? customRoomName.substring(0, Math.min(100, customRoomName.length())) : null);
+        String scene = string(body.get("scene"));
+        session.setScene(scene.isBlank() ? null : scene.substring(0, Math.min(180, scene.length())));
         Object castValue = body.get("characterIds");
         if (castValue instanceof Collection<?> cast) {
             LinkedHashSet<Long> ids = new LinkedHashSet<>();
@@ -139,8 +143,8 @@ public class RoleplayController {
         if (title.length() > 180) title = title.substring(0, 180);
 
         String scenario = string(body.get("scenario"));
-        if (scenario.length() > 5000)
-            return ResponseEntity.badRequest().body(Map.of("error", "Room scenario must be under 5,000 characters."));
+        if (scenario.length() > 20000)
+            return ResponseEntity.badRequest().body(Map.of("error", "Room scenario is too long (maximum 20,000 characters)."));
 
         // Keep the user's separately saved player-character metadata/profile intact.
         String oldScenario = safeText(session.getScenario());
@@ -164,6 +168,10 @@ public class RoleplayController {
         session.setScenario(scenario);
         String requestedRoomType = string(body.get("roomType"));
         if (!requestedRoomType.isBlank()) session.setRoomType(requestedRoomType.substring(0, Math.min(120, requestedRoomType.length())));
+        String customRoomName = string(body.get("customRoomName"));
+        if ("Custom Room".equalsIgnoreCase(session.getRoomType())) session.setCustomRoomName(customRoomName.substring(0, Math.min(100, customRoomName.length())));
+        else session.setCustomRoomName(null);
+        if (body.containsKey("scene")) { String scene = string(body.get("scene")); session.setScene(scene.isBlank() ? null : scene.substring(0, Math.min(180, scene.length()))); }
         else if (session.getRoomType() == null || session.getRoomType().isBlank()) {
             String marker = "[DREAMORIA_ROOM_TYPE]";
             int markerAt = scenario.indexOf(marker);
