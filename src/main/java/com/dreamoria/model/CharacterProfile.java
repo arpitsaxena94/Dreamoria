@@ -66,6 +66,9 @@ public class CharacterProfile {
     @Column(columnDefinition = "TEXT")
     private String progression;
 
+    @Column(columnDefinition = "TEXT")
+    private String studioSettings;
+
     public CharacterProfile() {
     }
 
@@ -149,4 +152,7 @@ public class CharacterProfile {
 
     public String getProgression() { return progression; }
     public void setProgression(String progression) { this.progression = progression; }
+
+    public String getStudioSettings() { return studioSettings; }
+    public void setStudioSettings(String studioSettings) { this.studioSettings = studioSettings; }
 }
