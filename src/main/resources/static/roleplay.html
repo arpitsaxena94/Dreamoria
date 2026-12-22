@@ -156,6 +156,28 @@ nav a:hover{background:#40385e}
 .sceneBar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 14px;background:#332c50;border-bottom:1px solid #ffffff20}.sceneBar label{font-size:12px;color:#f4d28b;font-weight:750}.sceneBar select{flex:1;min-width:150px;max-width:300px;padding:8px 10px;border-radius:9px;border:1px solid #514875;background:#17152d;color:#fff9ef}.sceneBar .btn{padding:7px 11px;font-size:12px}.sceneBar span{font-size:11px;color:#c9b8ff}@media(max-width:760px){.sceneBar{padding:8px;gap:6px}.sceneBar select{min-width:0;max-width:none;flex:1}.sceneBar span{width:100%}}\n</style>
 <style>
 #dreamoriaLivingWorld .field{min-width:0}#dreamoriaLivingWorld textarea{min-height:88px}#dreamoriaLivingWorld button{margin:4px 4px 0 0}#dreamoriaLivingWorld input[type=range]{flex:1;min-width:60px}#dreamoriaLivingWorld small{display:block;color:#c9b8ff;font-size:11px;margin-top:5px}#branchChoiceButtons button{max-width:100%;white-space:normal}@media(max-width:520px){#dreamoriaLivingWorld .studioGrid{grid-template-columns:1fr}}
+
+/* Desktop Room Settings: keep the expanded controls inside the chat and scroll them independently. */
+@media (min-width:761px){
+ .chat{min-height:0}
+ .roomControls[open]{
+  max-height:min(56dvh,520px);
+  overflow-y:auto;
+  overflow-x:hidden;
+  overscroll-behavior:contain;
+  scrollbar-gutter:stable;
+ }
+ .roomControls[open]>summary{
+  position:sticky;
+  top:0;
+  z-index:3;
+  background:#292543;
+  border-bottom:1px solid #ffffff18;
+ }
+ .roomControls[open]::-webkit-scrollbar{width:10px}
+ .roomControls[open]::-webkit-scrollbar-thumb{background:#6c5b91;border:2px solid #292543;border-radius:10px}
+ .roomControls[open]::-webkit-scrollbar-track{background:#17152d}
+}
 </style></head>
 <body>
 <header><div class="brand">✧ DREAMORIA</div><nav><a href="/">Home</a><a href="/ai-chat.html">AI Chat</a><a href="/#characters">Characters</a><a href="/admin.html">World Manager</a></nav></header>
