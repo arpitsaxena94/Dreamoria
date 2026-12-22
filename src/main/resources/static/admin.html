@@ -392,10 +392,28 @@ function openForm(row={}){
   editing=row.id??null;document.getElementById('formtitle').textContent=editing?'Edit character':'Add character';
   document.getElementById('fields').innerHTML=C[type].fields.map(([key,label,kind])=>{
     const value=row[key]??'',required=['name','username'].includes(key)?'required':'';
+    if(key==='image')return `<div class="field" style="grid-column:1/-1"><label for="f_image_file">Character image</label><input id="f_image_file" type="file" accept="image/*"><input id="f_image" name="image" type="hidden" value="${esc(value||'')}"><div id="characterImagePreview" style="margin-top:10px;display:${value?'flex':'none'};align-items:center;gap:12px"><img id="characterImagePreviewImg" src="${esc(value||'')}" alt="Character preview" style="width:88px;height:88px;object-fit:cover;border-radius:12px;border:1px solid #e8c27b88"><button type="button" class="btn" id="removeCharacterImage">Remove image</button></div><small id="characterImageStatus">Choose a JPG, PNG or WebP image (max 5 MB).</small></div>`;
     if(key==='category'){const cats=[...new Set(data.map(x=>x.category).filter(Boolean))];return `<div class="field"><label for="f_category">${esc(label)}</label><input id="f_category" name="category" list="categoryOptions" value="${esc(value===''?'':value)}" placeholder="Type a new category or choose existing"><datalist id="categoryOptions">${cats.map(c=>`<option value="${esc(c)}"></option>`).join('')}</datalist></div>`;}
     if(kind==='area')return `<div class="field"><label for="f_${key}">${esc(label)}</label><textarea id="f_${key}" name="${key}" ${required}>${esc(value===''?'':value)}</textarea></div>`;
     return `<div class="field"><label for="f_${key}">${esc(label)}</label><input id="f_${key}" name="${key}" type="${kind==='number'?'number':'text'}" value="${esc(value===''?'':value)}" ${required}></div>`;
   }).join('');
+  if(type==='characters'){
+    const picker=document.getElementById('f_image_file'),hidden=document.getElementById('f_image'),preview=document.getElementById('characterImagePreview'),previewImg=document.getElementById('characterImagePreviewImg'),status=document.getElementById('characterImageStatus'),remove=document.getElementById('removeCharacterImage');
+    if(picker)picker.addEventListener('change',async()=>{
+      const file=picker.files&&picker.files[0];if(!file)return;
+      if(!file.type.startsWith('image/')){status.textContent='Please choose a valid image file.';picker.value='';return;}
+      if(file.size>5*1024*1024){status.textContent='Image is larger than 5 MB. Choose a smaller image.';picker.value='';return;}
+      status.textContent='Uploading image…';picker.disabled=true;
+      try{
+        const form=new FormData();form.append('file',file);
+        const response=await fetch('/api/portraits/upload',{method:'POST',body:form});
+        const result=await response.json();if(!response.ok)throw new Error(result.error||'Image upload failed.');
+        hidden.value=result.image;previewImg.src=result.image;preview.style.display='flex';status.textContent='✓ Image uploaded. Save the character to keep it on the profile.';
+      }catch(error){status.textContent='Upload failed: '+error.message;}
+      finally{picker.disabled=false;}
+    });
+    if(remove)remove.addEventListener('click',()=>{hidden.value='';preview.style.display='none';previewImg.removeAttribute('src');picker.value='';status.textContent='Image removed. Save the character to apply.';});
+  }
   document.getElementById('modal').classList.add('show');
 }
 async function aiFillForm(){
