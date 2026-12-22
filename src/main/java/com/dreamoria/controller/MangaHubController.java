@@ -66,6 +66,7 @@ public class MangaHubController {
    @RequestParam(defaultValue="1") int page) {
   if(q.isBlank()) return Map.of("results",List.of(),"source",source);
   int p=Math.max(1,Math.min(page,100));
+  if("all".equalsIgnoreCase(source)) return searchUnified(q,p);
   if("anilist".equalsIgnoreCase(source)) return searchAniList(q,p);
   if("mangadex".equalsIgnoreCase(source)) {
    try {
@@ -78,6 +79,41 @@ public class MangaHubController {
    return fallback;
   }
   throw new IllegalArgumentException("Supported sources: anilist, mangadex");
+ }
+ private Map<String,Object> searchUnified(String q,int page){
+  Map<String,Object> md=searchMangaDex(q,page), al=searchAniList(q,page);
+  List<Map<String,Object>> merged=new ArrayList<>();
+  Map<String,Map<String,Object>> byTitle=new LinkedHashMap<>();
+  for(Object raw:(List<?>)al.getOrDefault("results",List.of())){
+   Map<String,Object> a=(Map<String,Object>)raw;
+   String id=String.valueOf(a.get("externalId"));
+   a.put("aniListId",id);a.put("mangaDexId","");a.put("sourceBadges",new ArrayList<>(List.of("AniList")));
+   byTitle.put(normalizeTitle(String.valueOf(a.get("title"))),a);
+  }
+  for(Object raw:(List<?>)md.getOrDefault("results",List.of())){
+   Map<String,Object> d=(Map<String,Object>)raw;
+   String key=normalizeTitle(String.valueOf(d.get("title")));
+   Map<String,Object> a=byTitle.get(key);
+   if(a==null){
+    d.put("mangaDexId",String.valueOf(d.get("externalId")));d.put("aniListId","");
+    d.put("sourceBadges",new ArrayList<>(List.of("MangaDex")));merged.add(d);
+   }else{
+    a.put("mangaDexId",String.valueOf(d.get("externalId")));
+    a.put("source","mangadex");a.put("externalId",String.valueOf(d.get("externalId")));
+    a.put("sourceUrl",d.get("sourceUrl"));
+    if(String.valueOf(d.get("coverUrl")).length()>0)a.put("coverUrl",d.get("coverUrl"));
+    if(String.valueOf(a.getOrDefault("synopsis","")).isBlank())a.put("synopsis",d.get("synopsis"));
+    ((List<String>)a.get("sourceBadges")).add("MangaDex");
+   }
+  }
+  merged.addAll(byTitle.values());
+  Set<String> seen=new HashSet<>();List<Map<String,Object>> unique=new ArrayList<>();
+  for(Map<String,Object> item:merged){String key=normalizeTitle(String.valueOf(item.get("title")));if(seen.add(key))unique.add(item);}
+  return Map.of("source","all","results",unique,"total",unique.size());
+ }
+ private String normalizeTitle(String value){
+  return value==null?"":value.toLowerCase(Locale.ROOT).replaceAll("&"," and ")
+   .replaceAll("[^\\p{L}\\p{N}]","").replaceAll("^(the|a|an)","");
  }
  private Map<String,Object> searchAniList(String q,int page){
   String query="query ($search:String,$page:Int){Page(page:$page,perPage:24){media(search:$search,type:MANGA,sort:SEARCH_MATCH){id title{romaji english native} description(asHtml:false) format status chapters averageScore genres coverImage{large extraLarge} siteUrl}}}";
@@ -173,8 +209,14 @@ public class MangaHubController {
   if(input.getSource()==null||input.getExternalId()==null||input.getTitle()==null||input.getTitle().isBlank())return ResponseEntity.badRequest().body(Map.of("message","source, externalId and title are required"));
   String source=input.getSource().toLowerCase(Locale.ROOT);
   if(!Set.of("anilist","mangadex").contains(source))return ResponseEntity.badRequest().body(Map.of("message","Unsupported source"));
-  MangaLibraryItem x=library.findBySourceAndExternalId(source,input.getExternalId()).orElseGet(MangaLibraryItem::new);
-  x.setSource(source);x.setExternalId(input.getExternalId());x.setTitle(input.getTitle());x.setCoverUrl(input.getCoverUrl());x.setSynopsis(input.getSynopsis());
+  MangaLibraryItem x=library.findBySourceAndExternalId(source,input.getExternalId())
+   .or(()->input.getAniListId()==null||input.getAniListId().isBlank()?Optional.empty():library.findByAniListId(input.getAniListId()))
+   .or(()->input.getMangaDexId()==null||input.getMangaDexId().isBlank()?Optional.empty():library.findByMangaDexId(input.getMangaDexId()))
+   .orElseGet(MangaLibraryItem::new);
+  x.setSource(source);x.setExternalId(input.getExternalId());
+  if(input.getAniListId()!=null&&!input.getAniListId().isBlank())x.setAniListId(input.getAniListId());
+  if(input.getMangaDexId()!=null&&!input.getMangaDexId().isBlank())x.setMangaDexId(input.getMangaDexId());
+  x.setTitle(input.getTitle());x.setCoverUrl(input.getCoverUrl());x.setSynopsis(input.getSynopsis());
   x.setFormat(input.getFormat());x.setSourceUrl(input.getSourceUrl());x.setTotalChapters(input.getTotalChapters());
   if(input.getStatus()!=null)x.setStatus(input.getStatus());if(input.getProgress()!=null)x.setProgress(Math.max(0,input.getProgress()));
   x.setUpdatedAt(Instant.now());return ResponseEntity.status(HttpStatus.OK).body(library.save(x));
