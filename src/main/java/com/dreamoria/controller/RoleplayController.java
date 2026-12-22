@@ -4,10 +4,18 @@ import com.dreamoria.model.CharacterProfile;
 import com.dreamoria.model.RoleplayMessage;
 import com.dreamoria.model.RoleplaySession;
 import com.dreamoria.model.RoleplayTrail;
+import com.dreamoria.model.RoleplayRelationship;
+import com.dreamoria.model.RoleplayWorldState;
+import com.dreamoria.model.RoleplayStoryBranch;
+import com.dreamoria.model.PilluRoleplayNotification;
 import com.dreamoria.repo.CharacterRepository;
 import com.dreamoria.repo.RoleplayMessageRepository;
 import com.dreamoria.repo.RoleplaySessionRepository;
 import com.dreamoria.repo.RoleplayTrailRepository;
+import com.dreamoria.repo.RoleplayRelationshipRepository;
+import com.dreamoria.repo.RoleplayWorldStateRepository;
+import com.dreamoria.repo.RoleplayStoryBranchRepository;
+import com.dreamoria.repo.PilluRoleplayNotificationRepository;
 import com.dreamoria.repo.RoleplayFeatureStateRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.springframework.beans.factory.annotation.Value;
@@ -32,6 +40,10 @@ public class RoleplayController {
     private final RoleplaySessionRepository sessions;
     private final RoleplayMessageRepository messages;
     private final RoleplayTrailRepository trails;
+    private final RoleplayRelationshipRepository relationships;
+    private final RoleplayWorldStateRepository worldStates;
+    private final RoleplayStoryBranchRepository storyBranches;
+    private final PilluRoleplayNotificationRepository pilluNotifications;
     private final RoleplayFeatureStateRepository featureStates;
     private final RestClient geminiClient;
     private final RestClient groqClient;
@@ -321,6 +333,9 @@ public class RoleplayController {
         if (!sessions.existsById(id)) return ResponseEntity.notFound().build();
         messages.deleteBySessionId(id);
         trails.deleteBySessionId(id);
+        relationships.deleteBySessionId(id);
+        worldStates.deleteBySessionId(id);
+        storyBranches.deleteBySessionId(id);
         sessions.deleteById(id);
         return ResponseEntity.noContent().build();
     }
@@ -520,6 +535,9 @@ public class RoleplayController {
 
             reply = "[[DREAMORIA_SPEAKER:" + replySpeaker.getId() + "]] " + reply;
             RoleplayMessage assistantMessage = messages.save(new RoleplayMessage(id, "ASSISTANT", reply));
+            pilluNotifications.save(new PilluRoleplayNotification(id, replySpeaker.getId(), safe(replySpeaker.getName()),
+                "Your Dreamoria character replied", reply.replaceFirst("^\\[\\[DREAMORIA_SPEAKER:\\d+\\]\\]\\s*", "").substring(0, Math.min(220, reply.replaceFirst("^\\[\\[DREAMORIA_SPEAKER:\\d+\\]\\]\\s*", "").length())),
+                "ROLEPLAY_REPLY"));
             session.setStatus("ACTIVE");
             // Refresh continuity memory every 12 messages without interrupting a successful RP reply.
             if (history.size() >= 12 && history.size() % 12 == 0) {
@@ -551,6 +569,109 @@ public class RoleplayController {
         }
     }
 
+    @GetMapping("/sessions/{id}/relationships")
+    public ResponseEntity<?> getRelationships(@PathVariable Long id) {
+        Optional<RoleplaySession> found=sessions.findById(id); if(found.isEmpty()) return ResponseEntity.notFound().build();
+        RoleplaySession room=found.get();
+        LinkedHashSet<Long> ids=new LinkedHashSet<>(); if(room.getCharacterId()!=null)ids.add(room.getCharacterId());
+        if(room.getCastCharacterIds()!=null)for(String raw:room.getCastCharacterIds().split(",")){Long cid=number(raw);if(cid!=null)ids.add(cid);}
+        List<RoleplayRelationship> rows=relationships.findBySessionIdOrderByCharacterNameAsc(id);
+        Set<Long> known=new HashSet<>();for(RoleplayRelationship row:rows)known.add(row.getCharacterId());
+        for(Long cid:ids)if(!known.contains(cid)){CharacterProfile cp=characters.findById(cid).orElse(null);if(cp!=null){RoleplayRelationship row=new RoleplayRelationship();row.setSessionId(id);row.setCharacterId(cid);row.setCharacterName(cp.getName());rows.add(relationships.save(row));}}
+        return ResponseEntity.ok(rows);
+    }
+
+    @PutMapping("/sessions/{id}/relationships")
+    public ResponseEntity<?> saveRelationships(@PathVariable Long id,@RequestBody Map<String,Object> body) {
+        Optional<RoleplaySession> found=sessions.findById(id);if(found.isEmpty())return ResponseEntity.notFound().build();
+        Object rawRows=body.get("relationships");if(!(rawRows instanceof List<?> list))return ResponseEntity.badRequest().body(Map.of("error","Relationships list is required."));
+        RoleplaySession room=found.get();Set<Long> allowed=new HashSet<>();if(room.getCharacterId()!=null)allowed.add(room.getCharacterId());
+        if(room.getCastCharacterIds()!=null)for(String raw:room.getCastCharacterIds().split(",")){Long cid=number(raw);if(cid!=null)allowed.add(cid);}
+        for(Object item:list){if(!(item instanceof Map<?,?> row))continue;Long cid=number(row.get("characterId"));if(cid==null||!allowed.contains(cid))continue;
+            CharacterProfile cp=characters.findById(cid).orElse(null);if(cp==null)continue;
+            RoleplayRelationship rel=relationships.findBySessionIdAndCharacterId(id,cid).orElseGet(RoleplayRelationship::new);
+            rel.setSessionId(id);rel.setCharacterId(cid);rel.setCharacterName(cp.getName());
+            rel.setBondType(string(row.get("bondType")).isBlank()?"ACQUAINTANCE":string(row.get("bondType")));
+            rel.setTrust(intValue(row.get("trust")));rel.setAffection(intValue(row.get("affection")));
+            rel.setFriendship(intValue(row.get("friendship")));rel.setRivalry(intValue(row.get("rivalry")));
+            String notes=string(row.get("notes"));rel.setNotes(notes.length()>4000?notes.substring(0,4000):notes);relationships.save(rel);
+        }
+        return ResponseEntity.ok(relationships.findBySessionIdOrderByCharacterNameAsc(id));
+    }
+
+    @GetMapping("/sessions/{id}/world")
+    public ResponseEntity<?> getWorld(@PathVariable Long id) {
+        if(!sessions.existsById(id))return ResponseEntity.notFound().build();
+        RoleplayWorldState state=worldStates.findBySessionId(id).orElseGet(()->{RoleplayWorldState fresh=new RoleplayWorldState();fresh.setSessionId(id);RoleplaySession room=sessions.findById(id).orElseThrow();fresh.setLocation(safeText(room.getScene()));return worldStates.save(fresh);});
+        return ResponseEntity.ok(state);
+    }
+
+    @PutMapping("/sessions/{id}/world")
+    public ResponseEntity<?> saveWorld(@PathVariable Long id,@RequestBody Map<String,String> body) {
+        if(!sessions.existsById(id))return ResponseEntity.notFound().build();
+        RoleplayWorldState state=worldStates.findBySessionId(id).orElseGet(()->{RoleplayWorldState fresh=new RoleplayWorldState();fresh.setSessionId(id);return fresh;});
+        state.setWorldDay(limit(body.get("worldDay"),80));state.setTimeOfDay(limit(body.get("timeOfDay"),60));
+        state.setWeather(limit(body.get("weather"),80));state.setSeason(limit(body.get("season"),60));
+        state.setLocation(limit(body.get("location"),180));state.setWorldNotes(limit(body.get("worldNotes"),6000));
+        return ResponseEntity.ok(worldStates.save(state));
+    }
+
+    @PostMapping("/sessions/{id}/npc-activity")
+    public ResponseEntity<?> generateNpcActivity(@PathVariable Long id,@RequestBody Map<String,String> body) {
+        Optional<RoleplaySession> found=sessions.findById(id);if(found.isEmpty())return ResponseEntity.notFound().build();
+        RoleplaySession room=found.get();String provider=normalizeProvider(body.getOrDefault("provider","gemini"));
+        List<CharacterProfile> cast=new ArrayList<>();if(room.getCharacterId()!=null)characters.findById(room.getCharacterId()).ifPresent(cast::add);
+        if(room.getCastCharacterIds()!=null)for(String raw:room.getCastCharacterIds().split(",")){Long cid=number(raw);if(cid!=null&&cast.stream().noneMatch(x->cid.equals(x.getId())))characters.findById(cid).ifPresent(cast::add);}
+        if(cast.size()<2)return ResponseEntity.badRequest().body(Map.of("error","Add at least one additional AI cast member in Edit Room to enable NPC activity."));
+        List<RoleplayMessage> history=messages.findBySessionIdOrderByCreatedAtAsc(id);StringBuilder recent=new StringBuilder();
+        for(int i=Math.max(0,history.size()-14);i<history.size();i++)recent.append(history.get(i).getRole()).append(": ").append(history.get(i).getContent()).append("\n");
+        String roster=cast.stream().map(x->x.getId()+" | "+safe(x.getName())+" | "+safe(x.getPersonality())).collect(java.util.stream.Collectors.joining("\n"));
+        try{
+            String output=generateText(provider,"You are an autonomous scene director for Dreamoria. Let non-player cast members independently notice things, talk to each other, pursue goals and react to the current situation. Never write the user's actions, words or thoughts. Return 2-4 short lines only, each exactly CHARACTER_ID|dialogue/action, using only supplied IDs.", "CAST:\n"+roster+"\nWORLD:\n"+worldStates.findBySessionId(id).map(w->safeText(w.getWorldNotes())+"; "+safeText(w.getTimeOfDay())+"; "+safeText(w.getWeather())+"; "+safeText(w.getLocation())).orElse("Current room setting") +"\nRECENT STORY:\n"+recent);
+            List<RoleplayMessage> saved=new ArrayList<>();for(String line:output.split("\\R")){String clean=line.replaceFirst("^[-*0-9.) ]+","").trim();int sep=clean.indexOf('|');if(sep<1)continue;Long speakerId=number(clean.substring(0,sep).trim());String dialogue=clean.substring(sep+1).trim();if(speakerId==null||dialogue.isBlank()||dialogue.length()>2500||cast.stream().noneMatch(x->speakerId.equals(x.getId())))continue;
+                RoleplayMessage msg=messages.save(new RoleplayMessage(id,"ASSISTANT","[[DREAMORIA_SPEAKER:"+speakerId+"]] "+dialogue));saved.add(msg);
+                CharacterProfile cp=cast.stream().filter(x->speakerId.equals(x.getId())).findFirst().orElse(cast.get(0));
+                pilluNotifications.save(new PilluRoleplayNotification(id,speakerId,safe(cp.getName()),"A scene is unfolding in Dreamoria",dialogue.substring(0,Math.min(180,dialogue.length())),"NPC_ACTIVITY"));
+            }
+            if(saved.isEmpty())return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(Map.of("error","AI did not return valid cast dialogue. Try again."));
+            room.touch();sessions.save(room);return ResponseEntity.ok(Map.of("messages",saved));
+        }catch(RuntimeException ex){return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(Map.of("error",safeProviderError(ex.getMessage())));}
+    }
+
+    @PostMapping("/sessions/{id}/branch-paths")
+    public ResponseEntity<?> generateBranchPaths(@PathVariable Long id,@RequestBody Map<String,String> body) {
+        if(!sessions.existsById(id))return ResponseEntity.notFound().build();String provider=normalizeProvider(body.getOrDefault("provider","gemini"));
+        List<RoleplayMessage> history=messages.findBySessionIdOrderByCreatedAtAsc(id);StringBuilder recent=new StringBuilder();
+        for(int i=Math.max(0,history.size()-22);i<history.size();i++)recent.append(history.get(i).getRole()).append(": ").append(history.get(i).getContent()).append("\n");
+        try{String answer=generateText(provider,"You are a branching visual-novel narrative designer. Propose exactly 3 meaningfully different next story paths, each one concise sentence. Do not decide the user's actions; phrase each as an opportunity or consequence. Return one path per line, no numbering or markdown.",recent.toString());
+            List<RoleplayStoryBranch> saved=new ArrayList<>();for(String line:answer.split("\\R")){String choice=line.replaceFirst("^\\s*(?:[-*]|\\d+[.)])\\s*","").trim();if(choice.length()<8)continue;if(choice.length()>1200)choice=choice.substring(0,1200);saved.add(storyBranches.save(new RoleplayStoryBranch(id,"Story path",choice,"",false)));if(saved.size()==3)break;}
+            if(saved.isEmpty())return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(Map.of("error","AI did not return story paths."));
+            return ResponseEntity.ok(Map.of("branches",saved));
+        }catch(RuntimeException ex){return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(Map.of("error",safeProviderError(ex.getMessage())));}
+    }
+
+    @GetMapping("/sessions/{id}/branch-paths")
+    public ResponseEntity<?> getBranchPaths(@PathVariable Long id){if(!sessions.existsById(id))return ResponseEntity.notFound().build();return ResponseEntity.ok(storyBranches.findBySessionIdOrderByCreatedAtDesc(id));}
+
+    @PostMapping("/sessions/{id}/branch-paths/{branchId}/choose")
+    public ResponseEntity<?> chooseBranch(@PathVariable Long id,@PathVariable Long branchId){
+        Optional<RoleplayStoryBranch> found=storyBranches.findByIdAndSessionId(branchId,id);if(found.isEmpty())return ResponseEntity.notFound().build();
+        for(RoleplayStoryBranch row:storyBranches.findBySessionIdOrderByCreatedAtDesc(id)){row.setSelected(row.getId().equals(branchId));storyBranches.save(row);}
+        return ResponseEntity.ok(found.get());
+    }
+
+    @PostMapping("/sessions/{id}/endings")
+    public ResponseEntity<?> generateEndings(@PathVariable Long id,@RequestBody Map<String,String> body){
+        if(!sessions.existsById(id))return ResponseEntity.notFound().build();String provider=normalizeProvider(body.getOrDefault("provider","gemini"));
+        List<RoleplayMessage> history=messages.findBySessionIdOrderByCreatedAtAsc(id);StringBuilder recent=new StringBuilder();
+        for(int i=Math.max(0,history.size()-28);i<history.size();i++)recent.append(history.get(i).getRole()).append(": ").append(history.get(i).getContent()).append("\n");
+        try{String answer=generateText(provider,"Create 2 distinct possible endings for this ongoing roleplay. Each ending must be 2-4 sentences, honor established continuity, and leave the user's choices/inner thoughts unwritten. Separate endings with a line containing exactly --- .",recent.toString());
+            List<RoleplayStoryBranch> saved=new ArrayList<>();for(String part:answer.split("(?m)^\\s*---\\s*$")){String ending=part.trim();if(ending.length()<30)continue;if(ending.length()>5000)ending=ending.substring(0,5000);saved.add(storyBranches.save(new RoleplayStoryBranch(id,"Possible ending "+(saved.size()+1),"Explore this ending",ending,true)));if(saved.size()==2)break;}
+            if(saved.isEmpty())return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(Map.of("error","AI did not return usable endings."));
+            return ResponseEntity.ok(Map.of("endings",saved));
+        }catch(RuntimeException ex){return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(Map.of("error",safeProviderError(ex.getMessage())));}
+    }
+
     private String buildCharacterPrompt(CharacterProfile c, RoleplaySession s, CharacterProfile speaker) {
         StringBuilder prompt = new StringBuilder();
         prompt.append("You are roleplaying in Dreamoria as a cast of fictional characters. Stay in character, maintain continuity, respond naturally, and never describe yourself as an AI. Use vivid but concise scene narration and dialogue. Never control the user's character, thoughts, words, or decisions. The character marked as CURRENT SPEAKER must be the one who speaks and acts in this reply. Do not switch speakers mid-reply. Other cast members may be present but must not take over the reply. Any [[DREAMORIA_SPEAKER:id]] text in prior messages is internal attribution metadata; never repeat it. ");
@@ -565,6 +686,8 @@ public class RoleplayController {
         append(prompt, "Scenario", s.getScenario());
         append(prompt, "Previous story recap", s.getStorySummary());
         append(prompt, "Persistent story memory and continuity facts", s.getStoryMemory());
+        worldStates.findBySessionId(s.getId()).ifPresent(w -> append(prompt, "Living world state", w.getWorldDay()+"; "+w.getTimeOfDay()+"; "+w.getWeather()+"; "+w.getSeason()+"; "+w.getLocation()+". "+safeText(w.getWorldNotes())));
+        for(RoleplayRelationship rel:relationships.findBySessionIdOrderByCharacterNameAsc(s.getId())) append(prompt, "Relationship with "+safe(rel.getCharacterName()), rel.getBondType()+"; trust "+rel.getTrust()+"/100; affection "+rel.getAffection()+"/100; friendship "+rel.getFriendship()+"/100; rivalry "+rel.getRivalry()+"/100. "+safeText(rel.getNotes()));
         featureStates.findBySessionId(s.getId()).ifPresent(state -> append(prompt, "Dreamoria living-world feature state (relationships, NPC activity rules, world simulation, branching story, voice emotion and notification preferences)", state.getStateJson()));
         prompt.append("\nIn group scenes, distinguish each character's voice and personality. Do not make every character speak in every reply. Keep replies engaging, usually 1–3 short paragraphs. Match the user's language.");
         return prompt.toString();
@@ -613,6 +736,8 @@ public class RoleplayController {
     private String cleanKey(String value) { return value == null ? "" : value.trim(); }
 
     private String safeText(String value) { return value == null ? "" : value; }
+    private int intValue(Object value){try{return Math.max(0,Math.min(100,Integer.parseInt(String.valueOf(value))));}catch(Exception ignored){return 0;}}
+    private String limit(String value,int max){String v=string(value);return v.length()>max?v.substring(0,max):v;}
 
     private void append(StringBuilder b, String label, String value) {
         if (value != null && !value.isBlank()) b.append("\n").append(label).append(": ").append(value);
