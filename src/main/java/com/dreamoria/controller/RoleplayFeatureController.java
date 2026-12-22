@@ -102,7 +102,7 @@ public class RoleplayFeatureController {
         String worldMemory=String.valueOf(savedState.getOrDefault("world",Map.of()));
         String npcMemory=String.valueOf(savedState.getOrDefault("npcSystem",Map.of()));
         String travelMemory=String.valueOf(savedState.getOrDefault("travel",Map.of()));
-        String characterInfo = character == null ? "" : "Character: "+character.getName()+"\nPersonality: "+character.getPersonality()+"\nBackstory: "+character.getBackstory();
+        String characterInfo = character == null ? "" : "Character: "+character.getName()+"\nPersonality: "+character.getPersonality()+"\nBackstory: "+character.getBackstory()+"\nCharacter-wide memory shared across rooms: "+character.getCharacterMemory();
         String userDirection = String.valueOf(body.getOrDefault("prompt", ""));
         String instructions = switch(feature) {
             case "relationships" -> "Update persistent relationship memory using ONLY events supported by the conversation. Return exactly: TRUST: <0-100 integer>; AFFECTION: <0-100 integer>; MEMORY NOTES: <concise notes>. Consider saved baseline scores and change gradually, not dramatically, unless a major event justifies it. Track friendship, affection, jealousy, rivalry, trust, promises and unresolved conflicts. Clearly mark uncertain inferences.";
@@ -135,6 +135,26 @@ public class RoleplayFeatureController {
         } catch(Exception e) {
             return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(Map.of("error","AI generation failed. Check Gemini configuration and try again."));
         }
+    }
+
+    @GetMapping("/character-memory")
+    public ResponseEntity<?> getCharacterMemory(@PathVariable Long id) {
+        Optional<RoleplaySession> s=sessions.findById(id);
+        if(s.isEmpty()) return ResponseEntity.notFound().build();
+        return characters.findById(s.get().getCharacterId())
+            .map(ch -> ResponseEntity.ok(Map.of("memory", ch.getCharacterMemory()==null?"":ch.getCharacterMemory())))
+            .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @PutMapping("/character-memory")
+    public ResponseEntity<?> saveCharacterMemory(@PathVariable Long id, @RequestBody Map<String,Object> body) {
+        Optional<RoleplaySession> s=sessions.findById(id);
+        if(s.isEmpty()) return ResponseEntity.notFound().build();
+        return characters.findById(s.get().getCharacterId()).map(ch -> {
+            ch.setCharacterMemory(String.valueOf(body.getOrDefault("memory","")));
+            characters.save(ch);
+            return ResponseEntity.ok(Map.of("saved",true,"memory",ch.getCharacterMemory()));
+        }).orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @PostMapping("/notify")
