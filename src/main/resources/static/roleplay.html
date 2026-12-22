@@ -159,7 +159,7 @@ nav a:hover{background:#40385e}
    <div class="playerSwitcher" id="playerSwitcher"><span class="switchLabel">🎭 Your RP Character</span><select id="playerSwitchSelect" aria-label="Choose your roleplay character"><option value="">Not selected / Play as yourself</option></select><button class="btn" id="applyPlayerSwitch" type="button">Apply</button><button class="btn" id="randomPlayerSwitch" type="button">🎲 Random</button><span class="switchStatus" id="playerSwitchStatus">Select manually or roll the dice</span></div>
    <div class="voicebar" id="voiceBar"><label for="characterVoice">🎙 Character Voice</label><select id="characterVoice" aria-label="Character voice"><option value="auto">Auto — match character</option></select><button class="btn" id="voiceTest" type="button">▶ Test</button><button class="btn" id="voiceReplay" type="button">↻ Replay</button><label style="display:flex;align-items:center;gap:5px"><input id="voiceAuto" type="checkbox" checked style="accent-color:#e8c27b"> Auto voice</label><span class="voice-status" id="voiceStatus">Browser voice ready</span></div>
    <div class="sceneBar"><label for="sceneSelect">📍 Current scene</label><select id="sceneSelect"><option value="">Choose location…</option><option value="Lounge">🛋️ Lounge</option><option value="Drawing Room">🪑 Drawing Room</option><option value="Bedroom">🛏️ Bedroom</option><option value="Kitchen">🍳 Kitchen</option><option value="Dining Room">🍽️ Dining Room</option><option value="Bathroom">🛁 Bathroom</option><option value="Garden">🌿 Garden</option><option value="Balcony">🌆 Balcony</option><option value="Rooftop">🌙 Rooftop</option><option value="Library">📚 Library</option><option value="Study Room">✍️ Study Room</option><option value="School / Classroom">🏫 School / Classroom</option><option value="Cafe">☕ Cafe</option><option value="Park">🌳 Park</option><option value="Street">🚶 Street</option><option value="Custom Location">✏️ Custom location…</option></select><button class="btn" id="saveScene" type="button">Set Scene</button><span id="sceneStatus">Scene is part of this room’s story context.</span></div>
-   <div class="roomTools"><input id="historySearch" type="search" placeholder="⌕ Search this room history…"><button class="btn" id="showTrails" type="button">✧ Trails</button><button class="btn" id="showMemory" type="button">✧ Memory</button><button class="btn" id="makeSummary" type="button">▤ Recap</button><button class="btn" id="showBranches" type="button">⑂ Branches</button><button class="btn" id="exportChat" type="button">↓ Export</button><button class="btn" id="restoreChat" type="button">↑ Restore</button><button class="btn chatStudioBtn" id="openChatStudio" type="button">🎨 Chat Studio</button><button class="btn" id="editRoom" type="button">⚙ Edit Room</button></div>
+   <div class="roomTools"><input id="historySearch" type="search" placeholder="⌕ Search this room history…"><button class="btn" id="showTrails" type="button">✧ Trails</button><button class="btn" id="showMemory" type="button">✧ Memory</button><button class="btn" id="makeSummary" type="button">▤ Recap</button><button class="btn" id="showBranches" type="button">⑂ Branches</button><button class="btn" id="randomTextBtn" type="button">🎲 Random Text</button><button class="btn" id="exportChat" type="button">↓ Export</button><button class="btn" id="restoreChat" type="button">↑ Restore</button><button class="btn chatStudioBtn" id="openChatStudio" type="button">🎨 Chat Studio</button><button class="btn" id="editRoom" type="button">⚙ Edit Room</button></div>
    </details>
    <div class="branchPanel" id="branchPanel"></div><div class="messages" id="messages"><div class="welcome"><div class="spark">✧</div><h2>Your next story awaits</h2><p>Create a roleplay session with any saved Dreamoria character. Your conversations are saved automatically.</p></div></div>
    <div class="composer"><textarea id="messageInput" rows="1" placeholder="Type your message… (create/select a room to send)" ></textarea><button class="btn primary" id="sendButton" type="button">Send ➤</button></div>
@@ -304,6 +304,36 @@ $('closeMemory').onclick=()=>$('memoryModal').classList.remove('open');
 $('saveMemory').onclick=async()=>{if(!activeSession)return;const b=$('saveMemory');b.disabled=true;try{await api('/api/roleplay/sessions/'+activeSession.id+'/memory',{method:'PUT',body:JSON.stringify({summary:$('memorySummary').value,memory:$('memoryFacts').value})});$('memoryModal').classList.remove('open');$('notice').textContent='Story memory saved. Future replies will use these continuity notes.';$('notice').hidden=false}catch(e){alert(e.message)}finally{b.disabled=false}};
 $('makeSummary').onclick=async()=>{if(!activeSession){alert('Open a room first.');return}const b=$('makeSummary');b.disabled=true;b.textContent='… Creating';try{const result=await api('/api/roleplay/sessions/'+activeSession.id+'/summary',{method:'POST',body:JSON.stringify({provider:$('aiProvider').value})});$('memorySummary').value=result.summary||'';$('memoryModal').classList.add('open')}catch(e){$('notice').textContent=e.message;$('notice').hidden=false}finally{b.disabled=false;b.textContent='▤ Recap'}};
 $('showBranches').onclick=async()=>{if(!activeSession){alert('Open a room first.');return}const panel=$('branchPanel');panel.classList.add('open');panel.innerHTML='<span class="trailMeta">✧ Dreamoria is imagining possible story paths…</span>';const b=$('showBranches');b.disabled=true;try{const result=await api('/api/roleplay/sessions/'+activeSession.id+'/branches',{method:'POST',body:JSON.stringify({provider:$('aiProvider').value})});panel.innerHTML=result.choices.map((choice,i)=>'<button class="btn" data-branch="'+i+'">'+(i+1)+'. '+esc(choice)+'</button>').join('');panel.querySelectorAll('[data-branch]').forEach((el,i)=>el.onclick=()=>{panel.classList.remove('open');$('messageInput').value=result.choices[i];sendMessage()})}catch(e){panel.innerHTML='<span class="trailMeta">'+esc(e.message)+'</span>'}finally{b.disabled=false}};
+const randomRoleplayTexts=[
+ 'I glance at you with a curious smile. “So, what happens next?”',
+ 'I take a small step closer, waiting to see your reaction.',
+ '“I was hoping you would show up,” I say softly.',
+ 'I look around the room, then turn back to you. “We should talk.”',
+ 'A quiet laugh escapes me. “You always know how to surprise me.”',
+ 'I pause for a moment, gathering my thoughts before speaking.',
+ '“Come on, let’s go somewhere a little quieter.” I gesture toward the door.',
+ 'I notice your expression and gently ask, “Are you okay?”',
+ 'I fold my arms playfully. “You are not getting out of this that easily.”',
+ 'The silence lingers for a moment before I finally speak: “I missed this.”',
+ 'I offer you my hand, leaving the choice entirely up to you.',
+ '“I have an idea,” I say with a mischievous smile. “Trust me?”',
+ 'I turn toward the window, watching the world outside as I wait for your answer.',
+ 'My expression softens. “You can tell me. I’m listening.”',
+ 'I raise an eyebrow. “That is quite a story. Start from the beginning.”',
+ 'I take a breath and decide to be honest about what I have been feeling.'
+];
+$('randomTextBtn').onclick=()=>{
+ if(!activeSession){alert('Open a room first.');return}
+ const panel=$('branchPanel');
+ const choices=[...randomRoleplayTexts].sort(()=>Math.random()-.5).slice(0,6);
+ panel.classList.add('open');
+ panel.innerHTML='<span class="trailMeta">🎲 Choose a random roleplay message to send:</span>'+choices.map((choice,i)=>'<button class="btn" data-random-text="'+i+'">'+(i+1)+'. '+esc(choice)+'</button>').join('');
+ panel.querySelectorAll('[data-random-text]').forEach((el,i)=>el.onclick=()=>{
+  panel.classList.remove('open');
+  $('messageInput').value=choices[i];
+  sendMessage();
+ });
+};
 
 $('historySearch').addEventListener('input',()=>{const q=$('historySearch').value.trim().toLowerCase();drawMessages(q?allMessages.filter(m=>(m.content||'').toLowerCase().includes(q)||String(m.role||'').toLowerCase().includes(q)):allMessages)});
 $('showTrails').onclick=async()=>{if(!activeSession){alert('Open a chat room first.');return}$('trailsModal').classList.add('open');await loadTrails()};
