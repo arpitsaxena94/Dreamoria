@@ -22,6 +22,12 @@ public class RoleplaySession {
     @Column(length = 120)
     private String roomType = "Lounge";
 
+    @Column(length = 100)
+    private String customRoomName;
+
+    @Column(length = 180)
+    private String scene;
+
     @Column(columnDefinition = "TEXT")
     private String studioSettings;
 
@@ -65,6 +71,10 @@ public class RoleplaySession {
     public void setScenario(String scenario) { this.scenario = scenario; }
     public String getRoomType() { return roomType; }
     public void setRoomType(String roomType) { this.roomType = roomType; }
+    public String getCustomRoomName() { return customRoomName; }
+    public void setCustomRoomName(String customRoomName) { this.customRoomName = customRoomName; }
+    public String getScene() { return scene; }
+    public void setScene(String scene) { this.scene = scene; }
     public String getStudioSettings() { return studioSettings; }
     public void setStudioSettings(String studioSettings) { this.studioSettings = studioSettings; }
     public String getCastCharacterIds() { return castCharacterIds; }
