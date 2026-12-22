@@ -130,6 +130,17 @@ nav a:hover{background:#40385e}
  .hint{padding:0 10px 6px}
 }
 
+
+/* Chat Studio: per-room and per-character preferences */
+.chatStudioBtn{background:#4b376d!important;border-color:#a78bda!important}
+#chatStudioModal .dialog{width:min(680px,100%)}
+.studioGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.studioGrid .field{margin:5px 0}
+.studioGrid input,.studioGrid select{width:100%;min-height:42px}
+.studioWide{grid-column:1/-1}
+.studioPreview{padding:14px;border:1px solid #ffffff25;border-radius:12px;min-height:90px;background:#17152d}
+.studioPreview .bubble{max-width:100%;margin:7px 0}
+@media(max-width:520px){.studioGrid{grid-template-columns:1fr}.studioWide{grid-column:auto}}
 </style>
 </head>
 <body>
@@ -146,7 +157,7 @@ nav a:hover{background:#40385e}
    <div class="replySwitcher" id="replySwitcher"><label for="replyCharacterSelect">🤖 AI reply character</label><select id="replyCharacterSelect" aria-label="Who replies"><option value="random">🎲 Random from assigned cast</option></select><span id="replyCharacterHint">Random character replies each turn</span></div>
    <div class="playerSwitcher" id="playerSwitcher"><span class="switchLabel">🎭 Your RP Character</span><select id="playerSwitchSelect" aria-label="Choose your roleplay character"><option value="">Not selected / Play as yourself</option></select><button class="btn" id="applyPlayerSwitch" type="button">Apply</button><button class="btn" id="randomPlayerSwitch" type="button">🎲 Random</button><span class="switchStatus" id="playerSwitchStatus">Select manually or roll the dice</span></div>
    <div class="voicebar" id="voiceBar"><label for="characterVoice">🎙 Character Voice</label><select id="characterVoice" aria-label="Character voice"><option value="auto">Auto — match character</option></select><button class="btn" id="voiceTest" type="button">▶ Test</button><button class="btn" id="voiceReplay" type="button">↻ Replay</button><label style="display:flex;align-items:center;gap:5px"><input id="voiceAuto" type="checkbox" checked style="accent-color:#e8c27b"> Auto voice</label><span class="voice-status" id="voiceStatus">Browser voice ready</span></div>
-   <div class="roomTools"><input id="historySearch" type="search" placeholder="⌕ Search this room history…"><button class="btn" id="showTrails" type="button">✧ Trails</button><button class="btn" id="showMemory" type="button">✧ Memory</button><button class="btn" id="makeSummary" type="button">▤ Recap</button><button class="btn" id="showBranches" type="button">⑂ Branches</button><button class="btn" id="exportChat" type="button">↓ Export</button><button class="btn" id="editRoom" type="button">⚙ Edit Room</button></div>
+   <div class="roomTools"><input id="historySearch" type="search" placeholder="⌕ Search this room history…"><button class="btn" id="showTrails" type="button">✧ Trails</button><button class="btn" id="showMemory" type="button">✧ Memory</button><button class="btn" id="makeSummary" type="button">▤ Recap</button><button class="btn" id="showBranches" type="button">⑂ Branches</button><button class="btn" id="exportChat" type="button">↓ Export</button><button class="btn" id="restoreChat" type="button">↑ Restore</button><button class="btn chatStudioBtn" id="openChatStudio" type="button">🎨 Chat Studio</button><button class="btn" id="editRoom" type="button">⚙ Edit Room</button></div>
    </details>
    <div class="branchPanel" id="branchPanel"></div><div class="messages" id="messages"><div class="welcome"><div class="spark">✧</div><h2>Your next story awaits</h2><p>Create a roleplay session with any saved Dreamoria character. Your conversations are saved automatically.</p></div></div>
    <div class="composer"><textarea id="messageInput" rows="1" placeholder="Type your message… (create/select a room to send)" ></textarea><button class="btn primary" id="sendButton" type="button">Send ➤</button></div>
@@ -173,6 +184,31 @@ nav a:hover{background:#40385e}
  <div class="field"><label for="editScenario">Room setting / scenario</label><textarea id="editScenario" maxlength="5000" placeholder="World, location, atmosphere, story setup…"></textarea></div>
  <div class="actions"><button class="btn" type="button" id="cancelEditRoom">Cancel</button><button class="btn primary" type="submit">Save Room</button></div>
 </form></div>
+
+<div class="modal" id="chatStudioModal" role="dialog" aria-modal="true" aria-labelledby="chatStudioHeading">
+ <div class="dialog">
+  <h2 id="chatStudioHeading">🎨 Chat Studio</h2>
+  <div class="field"><label for="studioTitle">Custom chat title</label><input id="studioTitle" maxlength="160" placeholder="Give this story a title"></div>
+  <div class="actions" style="justify-content:flex-start;margin-top:4px"><button class="btn" id="aiTitleBtn" type="button">✦ Generate title with AI</button><button class="btn" id="resetStudioTitle" type="button">Reset title</button></div>
+  <div class="field"><label for="studioCharacter">Apply settings to</label><select id="studioCharacter"><option value="room">This chat room</option><option value="character">Current character default</option></select><small>Room settings override the character default. Other rooms remain unchanged.</small></div>
+  <div class="studioGrid">
+   <div class="field"><label for="studioTheme">Theme preset</label><select id="studioTheme"><option value="dreamoria">Dreamoria Night</option><option value="sakura">Sakura</option><option value="ocean">Ocean</option><option value="sunset">Sunset</option><option value="forest">Forest</option><option value="paper">Warm Paper</option></select></div>
+   <div class="field"><label for="studioFont">Chat font</label><select id="studioFont"><option value="Inter,Segoe UI,Arial,sans-serif">Modern</option><option value="Georgia,serif">Georgia</option><option value="Trebuchet MS,sans-serif">Trebuchet</option><option value="Verdana,sans-serif">Verdana</option><option value="Courier New,monospace">Typewriter</option></select></div>
+   <div class="field"><label for="studioTextColor">Text colour</label><input id="studioTextColor" type="color" value="#fff9ef"></div>
+   <div class="field"><label for="studioAccent">Accent colour</label><input id="studioAccent" type="color" value="#f4d28b"></div>
+   <div class="field"><label for="studioUserBubble">Your bubble</label><input id="studioUserBubble" type="color" value="#40385e"></div>
+   <div class="field"><label for="studioAiBubble">Character bubble</label><input id="studioAiBubble" type="color" value="#1d1a35"></div>
+   <div class="field studioWide"><label for="studioWallpaper">Wallpaper image (optional)</label><input id="studioWallpaper" type="file" accept="image/*"><small>Image is stored in this browser for this room/character. Use a reasonably small image.</small></div>
+   <div class="field"><label for="studioOverlay">Wallpaper dimming</label><input id="studioOverlay" type="range" min="0" max="90" value="35"></div>
+   <div class="field"><label for="studioBubbleStyle">Bubble style</label><select id="studioBubbleStyle"><option value="rounded">Rounded</option><option value="soft">Soft</option><option value="square">Square</option></select></div>
+  </div>
+  <div class="studioPreview" id="studioPreview"><strong>Live preview</strong><div class="bubble user">Your message preview</div><div class="bubble assistant">Character reply preview</div></div>
+  <div class="actions"><button class="btn" id="closeChatStudio" type="button">Cancel</button><button class="btn primary" id="saveChatStudio" type="button">Save settings</button></div>
+  <p class="notice" id="studioStatus" style="border:0;padding:4px 0 0"></p>
+ </div>
+</div>
+<input id="restoreChatFile" type="file" accept=".json,application/json" hidden>
+
 <script>
 const $=id=>document.getElementById(id);
 function closeDrawer(){$('sessions')?.closest('.sidebar')?.classList.remove('drawerOpen');$('drawerBackdrop')?.classList.remove('show')}
@@ -300,6 +336,34 @@ async function deleteSession(id){if(!confirm('Delete this roleplay session and i
 const roomControls=$('roomControls');
 function syncRoomControls(){if(roomControls)roomControls.open=!window.matchMedia('(max-width:760px)').matches;}
 syncRoomControls();window.addEventListener('resize',syncRoomControls);
+applyStudio();
+
+/* AI-assisted titles, per-room/per-character themes and portable conversation backup. */
+const STUDIO_KEY='dreamoria.chatStudio.v1';
+function studioStore(){try{return JSON.parse(localStorage.getItem(STUDIO_KEY)||'{}')}catch{return {}}}
+function saveStudioStore(v){localStorage.setItem(STUDIO_KEY,JSON.stringify(v))}
+function roomStudioKey(id){return 'room:'+id}
+function characterStudioKey(id){return 'character:'+id}
+function studioPrefs(){const store=studioStore(),room=activeSession?store[roomStudioKey(activeSession.id)]:null,character=activeCharacter?store[characterStudioKey(activeCharacter.id)]:null;return {...(character||{}),...(room||{})}}
+function studioDefaults(){return {theme:'dreamoria',font:'Inter,Segoe UI,Arial,sans-serif',textColor:'#fff9ef',accent:'#f4d28b',userBubble:'#40385e',aiBubble:'#1d1a35',overlay:35,bubbleStyle:'rounded',wallpaper:''}}
+function setStudioForm(p){const d={...studioDefaults(),...(p||{})};$('studioTheme').value=d.theme;$('studioFont').value=d.font;$('studioTextColor').value=d.textColor;$('studioAccent').value=d.accent;$('studioUserBubble').value=d.userBubble;$('studioAiBubble').value=d.aiBubble;$('studioOverlay').value=d.overlay;$('studioBubbleStyle').value=d.bubbleStyle;$('studioWallpaper').value='';previewStudio()}
+function getStudioForm(){return {theme:$('studioTheme').value,font:$('studioFont').value,textColor:$('studioTextColor').value,accent:$('studioAccent').value,userBubble:$('studioUserBubble').value,aiBubble:$('studioAiBubble').value,overlay:Number($('studioOverlay').value),bubbleStyle:$('studioBubbleStyle').value,wallpaper:studioPendingWallpaper??studioPrefs().wallpaper??''}}
+let studioPendingWallpaper=null;
+function previewStudio(){const p=getStudioForm(),box=$('studioPreview');box.style.color=p.textColor;box.style.fontFamily=p.font;box.style.background=p.wallpaper?'linear-gradient(#000'+Math.round(p.overlay*2.55).toString(16).padStart(2,'0')+',#000'+Math.round(p.overlay*2.55).toString(16).padStart(2,'0')+'),url("'+p.wallpaper+'") center/cover':themeBackground(p.theme);box.querySelector('.bubble.user').style.cssText='background:'+p.userBubble+';border-radius:'+(p.bubbleStyle==='square'?'3px':p.bubbleStyle==='soft'?'22px':'15px')+';color:'+p.textColor;box.querySelector('.bubble.assistant').style.cssText='background:'+p.aiBubble+';border-radius:'+(p.bubbleStyle==='square'?'3px':p.bubbleStyle==='soft'?'22px':'15px')+';color:'+p.textColor}
+function themeBackground(t){return ({sakura:'linear-gradient(135deg,#4b243d,#20182e)',ocean:'linear-gradient(135deg,#123b5a,#101d40)',sunset:'linear-gradient(135deg,#713d48,#251c3a)',forest:'linear-gradient(135deg,#183f37,#14251f)',paper:'linear-gradient(135deg,#66533f,#2f2a27)',dreamoria:'linear-gradient(135deg,#25213f,#17152d)'})[t]||'#17152d'}
+function applyStudio(){const p=studioPrefs(),messages=$('messages');messages.style.fontFamily=p.font||studioDefaults().font;messages.style.color=p.textColor||'#fff9ef';messages.style.background=p.wallpaper?'linear-gradient(#000'+Math.round((p.overlay||0)*2.55).toString(16).padStart(2,'0')+',#000'+Math.round((p.overlay||0)*2.55).toString(16).padStart(2,'0')+'),url("'+p.wallpaper+'") center/cover fixed':themeBackground(p.theme);messages.querySelectorAll('.bubble').forEach(b=>{b.style.background=b.classList.contains('user')?(p.userBubble||'#40385e'):(p.aiBubble||'#1d1a35');b.style.color=p.textColor||'#fff9ef';b.style.borderRadius=p.bubbleStyle==='square'?'3px':p.bubbleStyle==='soft'?'22px':'15px'});$('chatName').style.color=p.accent||'#f4d28b'}
+function openChatStudio(){if(!activeSession){alert('Open a chat room first.');return}studioPendingWallpaper=null;$('studioTitle').value=activeSession.title||'';$('studioCharacter').value='room';setStudioForm(studioPrefs());$('studioStatus').textContent='Changes apply only after Save settings.';$('chatStudioModal').classList.add('open')}
+$('openChatStudio').onclick=openChatStudio;$('closeChatStudio').onclick=()=>$('chatStudioModal').classList.remove('open');
+$('chatStudioModal').addEventListener('click',e=>{if(e.target===$('chatStudioModal'))$('chatStudioModal').classList.remove('open')});
+['studioTheme','studioFont','studioTextColor','studioAccent','studioUserBubble','studioAiBubble','studioOverlay','studioBubbleStyle'].forEach(id=>$(id).addEventListener('input',previewStudio));
+$('studioWallpaper').addEventListener('change',e=>{const file=e.target.files?.[0];if(!file)return;if(!file.type.startsWith('image/')){alert('Choose an image file.');return}if(file.size>3*1024*1024){alert('Please choose an image under 3 MB.');e.target.value='';return}const reader=new FileReader();reader.onload=()=>{studioPendingWallpaper=String(reader.result);previewStudio()};reader.readAsDataURL(file)});
+$('saveChatStudio').onclick=async()=>{if(!activeSession)return;const store=studioStore(),p=getStudioForm(),target=$('studioCharacter').value==='character'?characterStudioKey(activeCharacter?.id):roomStudioKey(activeSession.id);store[target]=p;saveStudioStore(store);const newTitle=$('studioTitle').value.trim();if(newTitle&&newTitle!==activeSession.title){try{const updated=await api('/api/roleplay/sessions/'+activeSession.id,{method:'PUT',body:JSON.stringify({title:newTitle,characterId:Number(activeSession.characterId),characterIds:[Number(activeSession.characterId),...String(activeSession.castCharacterIds||'').split(',').map(Number).filter(Boolean)],scenario:activeSession.scenario||''})});activeSession=updated;const i=sessions.findIndex(s=>Number(s.id)===Number(updated.id));if(i>=0)sessions[i]=updated;$('chatSub').textContent=updated.title;renderSessions()}catch(e){$('studioStatus').textContent='Theme saved, but title update failed: '+e.message;applyStudio();return}}applyStudio();$('chatStudioModal').classList.remove('open');};
+$('resetStudioTitle').onclick=()=>{$('studioTitle').value='';$('studioStatus').textContent='Save to keep the original room title.'};
+$('aiTitleBtn').onclick=async()=>{if(!activeSession)return;const b=$('aiTitleBtn');b.disabled=true;b.textContent='✦ Thinking…';try{const result=await api('/api/roleplay/sessions/'+activeSession.id+'/summary',{method:'POST',body:JSON.stringify({provider:$('aiProvider').value})});const recap=String(result.summary||'').replace(/^#+\s*/gm,'').trim();const first=(recap.split(/[.!?\n]/).map(x=>x.trim()).find(x=>x.length>8)||recap).slice(0,90);$('studioTitle').value=first||activeSession.title;$('studioStatus').textContent='AI created a title idea from the current story recap. Edit it before saving.'}catch(e){$('studioStatus').textContent='AI title generation failed: '+e.message}finally{b.disabled=false;b.textContent='✦ Generate title with AI'}};
+$('exportChat').onclick=async()=>{if(!activeSession){alert('Open a room first.');return}try{const messages=await api('/api/roleplay/sessions/'+activeSession.id+'/messages');const memory=await api('/api/roleplay/sessions/'+activeSession.id+'/memory');const trails=await api('/api/roleplay/sessions/'+activeSession.id+'/trails');const payload={format:'dreamoria-roleplay-backup',version:1,exportedAt:new Date().toISOString(),session:activeSession,character:activeCharacter,messages,memory,trails,studio:studioPrefs()};const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json;charset=utf-8'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=(activeSession.title||'dreamoria-chat').replace(/[^a-z0-9-_]+/gi,'-')+'.dreamoria.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(e){alert('Export failed: '+e.message)}};
+$('restoreChat').onclick=()=>{if(!activeSession){alert('Open a room first.');return}$('restoreChatFile').click()};
+$('restoreChatFile').addEventListener('change',async e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;try{const data=JSON.parse(await file.text());if(data.format!=='dreamoria-roleplay-backup'||!Array.isArray(data.messages))throw new Error('This is not a valid Dreamoria conversation backup.');if(!confirm('Restore '+data.messages.length+' messages into the currently open room? Existing messages will be kept; imported messages will be appended.'))return;const id=activeSession.id;for(const m of data.messages){const role=m.role==='ASSISTANT'?'ASSISTANT':'USER';await api('/api/roleplay/sessions/'+id+'/manual-message',{method:'POST',body:JSON.stringify({content:String(m.content||''),role,speakerCharacterId:activeSession.characterId})})}if(data.memory)await api('/api/roleplay/sessions/'+id+'/memory',{method:'PUT',body:JSON.stringify({summary:data.memory.summary||'',memory:data.memory.memory||''})});if(data.studio){const store=studioStore();store[roomStudioKey(id)]=data.studio;saveStudioStore(store)}await refreshMessages();applyStudio();$('notice').textContent='Backup restored. Imported messages were appended; existing conversation was preserved.';$('notice').hidden=false}catch(err){alert('Restore failed: '+err.message)}});
+
 init();
 </script>
 <script src="/app-shell.js"></script>
