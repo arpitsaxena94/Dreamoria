@@ -66,6 +66,14 @@ public class PilluBridgeController {
         return new ArrayList<>(result.values());
     }
 
+    @GetMapping("/notifications/latest")
+    public ResponseEntity<?> latestNotification(@RequestHeader(value="Authorization",required=false) String authorization) {
+        String token=authorization!=null&&authorization.startsWith("Bearer ")?authorization.substring(7).trim():"";
+        if(!bridgeTokens.isValid(token))return ResponseEntity.status(401).body(Map.of("error","Dreamoria bridge sign-in required."));
+        long latest=notifications.findTop1ByOrderByIdDesc().map(PilluRoleplayNotification::getId).orElse(0L);
+        return ResponseEntity.ok(Map.of("latestId",latest));
+    }
+
     @GetMapping("/notifications")
     public ResponseEntity<?> notifications(@RequestHeader(value="Authorization",required=false) String authorization,
                                            @RequestParam(defaultValue="0") Long afterId) {
