@@ -9,6 +9,9 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 import java.time.Instant;
+import java.net.URI;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 @RestController
@@ -19,6 +22,7 @@ public class MangaHubController {
  private final RestClient mangaDex=RestClient.builder().baseUrl("https://api.mangadex.org")
    .defaultHeader("User-Agent","DreamoriaMangaHub/1.0 (personal reader)")
    .defaultHeader("Accept","application/json").build();
+ private final RestClient media=RestClient.create();
  private final RestClient aniList=RestClient.builder().baseUrl("https://graphql.anilist.co")
    .defaultHeader("Accept","application/json").defaultHeader("Content-Type","application/json").build();
  public MangaHubController(MangaLibraryRepository library){this.library=library;}
@@ -131,10 +135,38 @@ public class MangaHubController {
   JsonNode n=mangaDex.get().uri("/at-home/server/{id}",chapterId).retrieve().body(JsonNode.class);
   if(n==null||n.path("chapter").isMissingNode())return Map.of("message","Chapter pages are unavailable.");
   JsonNode c=n.path("chapter");String base=n.path("baseUrl").asText();String hash=c.path("hash").asText();
-  List<String> pages=new ArrayList<>();for(JsonNode f:c.path("data"))pages.add(base+"/data/"+hash+"/"+f.asText());
+  List<String> pages=new ArrayList<>();for(JsonNode f:c.path("data")){
+   String remote=base+"/data/"+hash+"/"+f.asText();
+   pages.add("/api/manga/page?url="+URLEncoder.encode(remote,StandardCharsets.UTF_8));
+  }
   return Map.of("chapterId",chapterId,"pages",pages,"dataSaver",false);
  }
 
+ @GetMapping(value="/cover/{mangaId}/{fileName}")
+ public ResponseEntity<byte[]> cover(@PathVariable String mangaId,@PathVariable String fileName){
+  String url="https://uploads.mangadex.org/covers/"+mangaId+"/"+fileName;
+  return proxyImage(url);
+ }
+ @GetMapping(value="/page")
+ public ResponseEntity<byte[]> page(@RequestParam String url){
+  URI uri;
+  try{uri=URI.create(url);}catch(Exception e){return ResponseEntity.badRequest().build();}
+  String host=uri.getHost();
+  if(!"https".equalsIgnoreCase(uri.getScheme())||host==null||
+    !(host.equals("mangadex.network")||host.endsWith(".mangadex.network")))
+   return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+  return proxyImage(url);
+ }
+ private ResponseEntity<byte[]> proxyImage(String url){
+  try{
+   ResponseEntity<byte[]> upstream=media.get().uri(url).retrieve().toEntity(byte[].class);
+   HttpHeaders headers=new HttpHeaders();
+   MediaType type=upstream.getHeaders().getContentType();
+   headers.setContentType(type!=null&&type.getType().equals("image")?type:MediaType.APPLICATION_OCTET_STREAM);
+   headers.setCacheControl("public, max-age=86400, stale-while-revalidate=604800");
+   return new ResponseEntity<>(upstream.getBody(),headers,upstream.getStatusCode());
+  }catch(RestClientException e){return ResponseEntity.status(HttpStatus.BAD_GATEWAY).build();}
+ }
  @GetMapping("/library") public List<MangaLibraryItem> library(){return library.findAll();}
  @PostMapping("/library")
  public ResponseEntity<?> save(@RequestBody MangaLibraryItem input){
