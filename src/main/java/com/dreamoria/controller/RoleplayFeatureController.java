@@ -88,18 +88,24 @@ public class RoleplayFeatureController {
         CharacterProfile character = characters.findById(session.getCharacterId()).orElse(null);
         List<RoleplayMessage> history = messages.findBySessionIdOrderByCreatedAtAsc(id);
         StringBuilder context = new StringBuilder();
-        int from = Math.max(0, history.size()-14);
+        int from = Math.max(0, history.size()-24);
         for (int i=from;i<history.size();i++) {
             RoleplayMessage m=history.get(i);
-            context.append(m.getRole()).append(": ").append(m.getContent()).append("\n");
+            String line=String.valueOf(m.getContent());
+            if(line.length()>1200) line=line.substring(0,1200)+"…";
+            context.append(m.getRole()).append(": ").append(line).append("\\n");
         }
-        String characterInfo = character == null ? "" : "Character: "+character.getName()+"\nPersonality: "+character.getPersonality()+"\nBackstory: "+character.getBackstory();
+        Map<String,Object> savedState=states.findBySessionId(id).map(x->read(x.getStateJson())).orElseGet(this::defaults);
+        String relationshipMemory=String.valueOf(savedState.getOrDefault("relationships",Map.of()));
+        String branchMemory=String.valueOf(savedState.getOrDefault("branches",Map.of()));
+        String studioMemory=String.valueOf(savedState.getOrDefault("storyStudio",Map.of()));
+        String characterInfo = character == null ? "" : "Character: "+character.getName()+"\\nPersonality: "+character.getPersonality()+"\\nBackstory: "+character.getBackstory();
         String userDirection = String.valueOf(body.getOrDefault("prompt", ""));
         String instructions = switch(feature) {
-            case "relationships" -> "Create a concise relationship/memory update: current bond, trust (0-100), affection (0-100), important shared memories, promises, conflicts and next emotional beat. Do not invent facts not supported by context; label inferences.";
+            case "relationships" -> "Update persistent relationship memory using ONLY events supported by the conversation. Return exactly: TRUST: <0-100 integer>; AFFECTION: <0-100 integer>; MEMORY NOTES: <concise notes>. Consider saved baseline scores and change gradually, not dramatically, unless a major event justifies it. Track friendship, affection, jealousy, rivalry, trust, promises and unresolved conflicts. Clearly mark uncertain inferences.";
             case "npcSystem" -> "Create an autonomous NPC activity plan with 3 believable off-screen actions, each with trigger, action, dialogue hook and consequence. Keep NPCs consistent with the story.";
-            case "branches" -> "Create three meaningfully different next-story choices and three distinct possible endings. Format as clear numbered choices followed by ending titles and short descriptions.";
-            case "plot" -> "Write a continuity-aware next chapter with emotional stakes, suspense, suitable romance/comedy/conflict, an earned twist and cliffhanger. Never decide the user's actions.";
+            case "branches" -> "Create exactly three meaningfully different playable choices and three distinct possible endings. Use exact format: CHOICES: then numbered choice lines; ENDINGS: then numbered ending title — short description lines. Choices must lead to materially different consequences.";
+            case "plot" -> "Write a continuity-aware next chapter with emotionally resonant character motivations, suspense, suitable romance/comedy/conflict, an earned twist and a strong cliffhanger. Let events emerge from past choices and relationship memory. Never decide the user's actions; end at a playable decision.";
             case "dynamic" -> "Generate one continuity-aware event of the requested type. Ground it in character motives and past events, include setup, believable reactions, consequences and a playable hook. Do not force romance or danger if it is not earned. Never decide the user's actions.";
             case "twist" -> "Create one surprising but earned plot twist with subtle foreshadowing, consequences and a playable scene hook.";
             case "scene" -> "Write a cinematic scene transition with sensory details, atmosphere, character entrances and a natural opening for the user.";
@@ -116,7 +122,7 @@ public class RoleplayFeatureController {
             request.put("model",geminiModel); request.put("temperature",0.8);
             request.put("messages",List.of(
                 Map.of("role","system","content","You are Dreamoria's continuity-aware roleplay game master. Never control the user's character. Be specific, immersive and consistent. "+instructions),
-                Map.of("role","user","content","Room: "+session.getTitle()+"\nScene: "+session.getScene()+"\nScenario: "+session.getScenario()+"\nExisting memory: "+session.getStoryMemory()+"\n"+characterInfo+"\nUser direction: "+userDirection+"\nRecent conversation:\n"+context)
+                Map.of("role","user","content","Room: "+session.getTitle()+"\\nScene: "+session.getScene()+"\\nScenario: "+session.getScenario()+"\\nLong-term story memory: "+session.getStoryMemory()+"\\nSaved relationship memory and baseline scores: "+relationshipMemory+"\\nCurrent branch and prior choices/endings: "+branchMemory+"\\nStory Studio settings: "+studioMemory+"\\n"+characterInfo+"\\nUser direction: "+userDirection+"\\nRecent conversation (chronological):\\n"+context)
             ));
             JsonNode response=ai.post().uri("chat/completions").headers(h->h.setBearerAuth(geminiKey))
                 .contentType(MediaType.APPLICATION_JSON).body(request).retrieve().body(JsonNode.class);
