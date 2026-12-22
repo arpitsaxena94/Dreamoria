@@ -607,6 +607,37 @@ public class RoleplayController {
         return ResponseEntity.ok(relationships.findBySessionIdOrderByCharacterNameAsc(id));
     }
 
+    @PostMapping("/sessions/{id}/relationships/analyze")
+    public ResponseEntity<?> analyzeRelationships(@PathVariable Long id,@RequestBody Map<String,String> body) {
+        Optional<RoleplaySession> found=sessions.findById(id);if(found.isEmpty())return ResponseEntity.notFound().build();
+        RoleplaySession room=found.get();String provider=normalizeProvider(body.getOrDefault("provider","gemini"));
+        LinkedHashSet<Long> ids=new LinkedHashSet<>();if(room.getCharacterId()!=null)ids.add(room.getCharacterId());
+        if(room.getCastCharacterIds()!=null)for(String raw:room.getCastCharacterIds().split(",")){Long cid=number(raw);if(cid!=null)ids.add(cid);}
+        String roster=ids.stream().map(cid->characters.findById(cid).map(cp->cid+" | "+safe(cp.getName())+" | "+safe(cp.getPersonality())).orElse("")).filter(x->!x.isBlank()).collect(java.util.stream.Collectors.joining("\n"));
+        List<RoleplayMessage> history=messages.findBySessionIdOrderByCreatedAtAsc(id);StringBuilder recent=new StringBuilder();
+        for(int i=Math.max(0,history.size()-30);i<history.size();i++)recent.append(history.get(i).getRole()).append(": ").append(history.get(i).getContent()).append("\n");
+        try{
+            String output=generateText(provider,
+                "Analyze only the supplied roleplay evidence. Return ONLY a valid JSON array, one object per listed AI character, with keys characterId, bondType, trust, affection, friendship, rivalry, notes. Scores must be integers 0-100. Do not invent off-screen events; use conservative starting scores when evidence is limited. Notes should capture shared memories, promises, conflict and emotional changes in 1-3 concise sentences.",
+                "CAST:\n"+roster+"\nEXISTING RELATIONSHIPS:\n"+relationships.findBySessionIdOrderByCharacterNameAsc(id).stream().map(x->x.getCharacterName()+": "+x.getBondType()+"; trust "+x.getTrust()+"; affection "+x.getAffection()+"; notes "+x.getNotes()).collect(java.util.stream.Collectors.joining("\n"))+"\nRECENT ROLEPLAY:\n"+recent);
+            String json=output.replaceFirst("^\\s*```(?:json)?\\s*","").replaceFirst("\\s*```\\s*$","").trim();
+            com.fasterxml.jackson.databind.JsonNode array=new com.fasterxml.jackson.databind.ObjectMapper().readTree(json);
+            if(!array.isArray())throw new IllegalStateException("AI relationship response was not a JSON array.");
+            for(com.fasterxml.jackson.databind.JsonNode item:array){
+                Long cid=number(item.path("characterId").asText());if(cid==null||!ids.contains(cid))continue;
+                CharacterProfile cp=characters.findById(cid).orElse(null);if(cp==null)continue;
+                RoleplayRelationship rel=relationships.findBySessionIdAndCharacterId(id,cid).orElseGet(RoleplayRelationship::new);
+                rel.setSessionId(id);rel.setCharacterId(cid);rel.setCharacterName(cp.getName());
+                rel.setBondType(limit(item.path("bondType").asText("ACQUAINTANCE"),40));
+                rel.setTrust(item.path("trust").asInt(0));rel.setAffection(item.path("affection").asInt(0));
+                rel.setFriendship(item.path("friendship").asInt(0));rel.setRivalry(item.path("rivalry").asInt(0));
+                rel.setNotes(limit(item.path("notes").asText(""),4000));relationships.save(rel);
+            }
+            return ResponseEntity.ok(relationships.findBySessionIdOrderByCharacterNameAsc(id));
+        }catch(RuntimeException ex){return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(Map.of("error",safeProviderError(ex.getMessage())));}
+        catch(Exception ex){return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(Map.of("error","AI returned an invalid relationship update. Try again."));}
+    }
+
     @GetMapping("/sessions/{id}/world")
     public ResponseEntity<?> getWorld(@PathVariable Long id) {
         if(!sessions.existsById(id))return ResponseEntity.notFound().build();
