@@ -178,6 +178,45 @@ nav a:hover{background:#40385e}
  .roomControls[open]::-webkit-scrollbar-thumb{background:#6c5b91;border:2px solid #292543;border-radius:10px}
  .roomControls[open]::-webkit-scrollbar-track{background:#17152d}
 }
+
+/* Mobile chat-first layout: compact room header, larger conversation viewport */
+@media(max-width:760px){
+ header{height:48px!important;padding:0 12px!important}
+ .brand{font-size:19px!important;letter-spacing:1.5px!important}
+ main{padding:0 8px 8px!important}
+ .heading{height:44px!important;margin:0!important;gap:6px!important}
+ .heading h1{font-size:18px!important;line-height:1.05!important}
+ #newSessionTop{padding:6px 9px!important;font-size:11px!important}
+ .layout{height:calc(100dvh - 100px)!important;min-height:0!important}
+ .sidebar{top:48px!important}
+ .drawerBackdrop.show{inset:48px 0 0!important}
+ .chathead{
+  display:grid!important;
+  grid-template-columns:32px 36px minmax(0,1fr) auto!important;
+  grid-template-areas:"menu avatar identity info" "provider provider provider provider"!important;
+  gap:5px!important;padding:5px 7px!important;min-height:0!important;
+ }
+ .chathead>.mobileMenu{grid-area:menu!important;padding:5px 7px!important;min-height:32px}
+ .chathead>#chatAvatar{grid-area:avatar!important;width:34px!important;height:34px!important;border-radius:9px!important}
+ .chathead>.chatIdentities{grid-area:identity!important;min-width:0!important;overflow:hidden}
+ .chathead .chatname{font-size:15px!important;line-height:1.1!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .chatname:before{font-size:7px!important;margin-bottom:1px!important}
+ .chathead .chatsub,.chathead .playerIdentity{display:none!important}
+ .chathead>#roomInfoBtn{grid-area:info!important;padding:5px 7px!important;font-size:10px!important;white-space:nowrap}
+ .chathead>.providerSelect{grid-area:provider!important;width:100%!important;max-width:none!important;height:29px!important;min-height:29px!important;padding:3px 8px!important;margin:0!important;font-size:11px!important}
+ .roomControls>summary{padding:7px 9px!important;font-size:11px!important}
+ .messages{padding:8px!important;gap:8px!important}
+ .bubble{max-width:94%!important;padding:9px 10px!important;font-size:13px!important;line-height:1.45!important}
+ .composer{padding:6px!important;gap:6px!important}
+ .composer textarea{min-height:40px!important;max-height:88px!important;padding:8px!important;font-size:14px!important}
+ .composer .btn{min-height:40px!important;padding:6px 9px!important;font-size:12px!important}
+ .hint{padding:0 8px 5px!important;font-size:9px!important}
+}
+@media(max-width:380px){
+ .chathead{grid-template-columns:29px 32px minmax(0,1fr) auto!important;gap:4px!important}
+ .chathead>#chatAvatar{width:30px!important;height:30px!important}
+ .chathead>#roomInfoBtn{font-size:9px!important;padding:4px 5px!important}
+}
 </style></head>
 <body>
 <header><div class="brand">✧ DREAMORIA</div><nav><a href="/">Home</a><a href="/ai-chat.html">AI Chat</a><a href="/#characters">Characters</a><a href="/admin.html">World Manager</a></nav></header>
@@ -538,12 +577,13 @@ function paintWallpaper(el,p){const url=activeWallpaper(p);el.style.backgroundCo
 function previewStudio(){const p=getStudioForm(),box=$('studioPreview');box.style.color=p.textColor;box.style.fontFamily=p.font;paintWallpaper(box,p);box.querySelector('.bubble.user').style.cssText='background:'+p.userBubble+';border-radius:'+(p.bubbleStyle==='square'?'3px':p.bubbleStyle==='soft'?'22px':'15px')+';color:'+p.textColor;box.querySelector('.bubble.assistant').style.cssText='background:'+p.aiBubble+';border-radius:'+(p.bubbleStyle==='square'?'3px':p.bubbleStyle==='soft'?'22px':'15px')+';color:'+p.textColor}
 function themeBackground(t){return ({sakura:'linear-gradient(135deg,#4b243d,#20182e)',ocean:'linear-gradient(135deg,#123b5a,#101d40)',sunset:'linear-gradient(135deg,#713d48,#251c3a)',forest:'linear-gradient(135deg,#183f37,#14251f)',paper:'linear-gradient(135deg,#66533f,#2f2a27)',dreamoria:'linear-gradient(135deg,#25213f,#17152d)'})[t]||'#17152d'}
 function applyStudio(){const p=studioPrefs(),messages=$('messages');messages.style.fontFamily=p.font||studioDefaults().font;messages.style.color=p.textColor||'#fff9ef';paintWallpaper(messages,p);messages.querySelectorAll('.bubble').forEach(b=>{b.style.background=b.classList.contains('user')?(p.userBubble||'#40385e'):(p.aiBubble||'#1d1a35');b.style.color=p.textColor||'#fff9ef';b.style.borderRadius=p.bubbleStyle==='square'?'3px':p.bubbleStyle==='soft'?'22px':'15px'});$('chatName').style.color=p.accent||'#f4d28b'}
+const studioBubbleObserver=new MutationObserver(()=>applyStudio());studioBubbleObserver.observe($('messages'),{childList:true,subtree:true});
 function openChatStudio(){if(!activeSession){alert('Open a chat room first.');return}studioPendingWallpaper=null;$('studioTitle').value=activeSession.title||'';$('studioCharacter').value='room';setStudioForm(studioPrefs());$('studioStatus').textContent='Changes apply only after Save settings.';$('chatStudioModal').classList.add('open')}
 $('openChatStudio').onclick=openChatStudio;$('closeChatStudio').onclick=()=>$('chatStudioModal').classList.remove('open');
 $('chatStudioModal').addEventListener('click',e=>{if(e.target===$('chatStudioModal'))$('chatStudioModal').classList.remove('open')});
 ['studioTheme','studioFont','studioTextColor','studioAccent','studioUserBubble','studioAiBubble','studioBgColor','studioSceneWallpaper','studioWallpaperUrl','studioOverlay','studioBubbleStyle'].forEach(id=>$(id).addEventListener('input',previewStudio));
 $('studioWallpaper').addEventListener('change',e=>{const file=e.target.files?.[0];if(!file)return;if(!file.type.startsWith('image/')){alert('Choose an image file.');return}if(file.size>3*1024*1024){alert('Please choose an image under 3 MB.');e.target.value='';return}const reader=new FileReader();reader.onload=()=>{studioPendingWallpaper=String(reader.result);previewStudio()};reader.readAsDataURL(file)});
-$('saveChatStudio').onclick=async()=>{if(!activeSession)return;const p=getStudioForm(),target=$('studioCharacter').value==='character'?'character':'room',button=$('saveChatStudio');button.disabled=true;button.textContent='Saving…';try{await api('/api/roleplay/sessions/'+activeSession.id+'/studio',{method:'PUT',body:JSON.stringify({target,settings:p})});if(target==='character')activeStudioCharacterSettings=p;else activeStudioRoomSettings=p;const newTitle=$('studioTitle').value.trim();if(newTitle&&newTitle!==activeSession.title){const updated=await api('/api/roleplay/sessions/'+activeSession.id,{method:'PUT',body:JSON.stringify({title:newTitle,characterId:Number(activeSession.characterId),characterIds:[Number(activeSession.characterId),...String(activeSession.castCharacterIds||'').split(',').map(Number).filter(Boolean)],scenario:activeSession.scenario||'',roomType:roomTypeLabel(activeSession)})});activeSession=updated;const i=sessions.findIndex(s=>Number(s.id)===Number(updated.id));if(i>=0)sessions[i]=updated;$('chatName').textContent=updated.title||'Untitled Room';renderSessions()}applyStudio();$('chatStudioModal').classList.remove('open');}catch(e){$('studioStatus').textContent='Could not save settings to Dreamoria database: '+(e.data?.error||e.message)}finally{button.disabled=false;button.textContent='Save settings'}};
+$('saveChatStudio').onclick=async()=>{if(!activeSession)return;const p=getStudioForm(),target=$('studioCharacter').value==='character'?'character':'room',button=$('saveChatStudio');button.disabled=true;button.textContent='Saving…';$('studioStatus').textContent='Saving settings to Dreamoria database…';try{const saved=await api('/api/roleplay/sessions/'+activeSession.id+'/studio',{method:'PUT',body:JSON.stringify({target,settings:p})});if(!saved?.saved)throw new Error('Server did not confirm the save.');const verified=await api('/api/roleplay/sessions/'+activeSession.id+'/studio');activeStudioRoomSettings=verified.roomSettings||{};activeStudioCharacterSettings=verified.characterSettings||{};const persisted=target==='character'?activeStudioCharacterSettings:activeStudioRoomSettings;if(!Object.keys(persisted).length)throw new Error('Save request completed, but saved settings were not returned on verification.');const newTitle=$('studioTitle').value.trim();if(newTitle&&newTitle!==activeSession.title){const updated=await api('/api/roleplay/sessions/'+activeSession.id,{method:'PUT',body:JSON.stringify({title:newTitle,characterId:Number(activeSession.characterId),characterIds:[Number(activeSession.characterId),...String(activeSession.castCharacterIds||'').split(',').map(Number).filter(Boolean)],scenario:activeSession.scenario||'',roomType:roomTypeLabel(activeSession)})});activeSession=updated;const i=sessions.findIndex(s=>Number(s.id)===Number(updated.id));if(i>=0)sessions[i]=updated;$('chatName').textContent=updated.title||'Untitled Room';renderSessions()}applyStudio();$('studioStatus').textContent='✓ Settings saved and verified in Dreamoria database.';$('chatStudioModal').classList.remove('open');}catch(e){$('studioStatus').textContent='Could not verify Chat Studio save: '+(e.data?.error||e.message)}finally{button.disabled=false;button.textContent='Save settings'}};
 $('resetStudioTitle').onclick=()=>{$('studioTitle').value='';$('studioStatus').textContent='Save to keep the original room title.'};
 $('aiTitleBtn').onclick=async()=>{if(!activeSession)return;const b=$('aiTitleBtn');b.disabled=true;b.textContent='✦ Thinking…';try{const result=await api('/api/roleplay/sessions/'+activeSession.id+'/summary',{method:'POST',body:JSON.stringify({provider:$('aiProvider').value})});const recap=String(result.summary||'').replace(/^#+\s*/gm,'').trim();const first=(recap.split(/[.!?\n]/).map(x=>x.trim()).find(x=>x.length>8)||recap).slice(0,90);$('studioTitle').value=first||activeSession.title;$('studioStatus').textContent='AI created a title idea from the current story recap. Edit it before saving.'}catch(e){$('studioStatus').textContent='AI title generation failed: '+e.message}finally{b.disabled=false;b.textContent='✦ Generate title with AI'}};
 $('exportChat').onclick=async()=>{if(!activeSession){alert('Open a room first.');return}try{const messages=await api('/api/roleplay/sessions/'+activeSession.id+'/messages');const memory=await api('/api/roleplay/sessions/'+activeSession.id+'/memory');const trails=await api('/api/roleplay/sessions/'+activeSession.id+'/trails');const payload={format:'dreamoria-roleplay-backup',version:1,exportedAt:new Date().toISOString(),session:activeSession,character:activeCharacter,messages,memory,trails,studio:activeStudioRoomSettings,characterStudio:activeStudioCharacterSettings};const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json;charset=utf-8'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=(activeSession.title||'dreamoria-chat').replace(/[^a-z0-9-_]+/gi,'-')+'.dreamoria.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(e){alert('Export failed: '+e.message)}};
