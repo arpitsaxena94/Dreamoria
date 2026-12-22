@@ -203,6 +203,46 @@ public class MangaHubController {
    return new ResponseEntity<>(upstream.getBody(),headers,upstream.getStatusCode());
   }catch(RestClientException e){return ResponseEntity.status(HttpStatus.BAD_GATEWAY).build();}
  }
+
+ @GetMapping("/recommendations")
+ public Map<String,Object> recommendations(){
+  List<MangaLibraryItem> shelf=library.findAll();
+  LinkedHashSet<String> seeds=new LinkedHashSet<>();
+  Set<String> ownedIds=new HashSet<>(),ownedTitles=new HashSet<>();
+  for(MangaLibraryItem x:shelf){
+   if(x.getAniListId()!=null&&!x.getAniListId().isBlank())seeds.add(x.getAniListId());
+   if(x.getAniListId()!=null)ownedIds.add(x.getAniListId());
+   ownedTitles.add(normalizeTitle(x.getTitle()));
+  }
+  if(seeds.isEmpty())return Map.of("results",List.of(),"message","Add a title linked with AniList to your shelf to unlock personalised recommendations.");
+  Map<String,Map<String,Object>> ranked=new LinkedHashMap<>();
+  String query="query ($id:Int){Media(id:$id,type:MANGA){recommendations(perPage:12,sort:RATING_DESC){nodes{rating mediaRecommendation{id type isAdult title{english romaji} description(asHtml:false) format chapters averageScore coverImage{large extraLarge} siteUrl}}}}}";
+  int seedCount=0;
+  for(String seed:seeds){
+   if(seedCount++>=6)break;
+   try{
+    JsonNode response=aniList.post().body(Map.of("query",query,"variables",Map.of("id",Integer.parseInt(seed)))).retrieve().body(JsonNode.class);
+    JsonNode nodes=response==null?null:response.path("data").path("Media").path("recommendations").path("nodes");
+    if(nodes==null||!nodes.isArray())continue;
+    for(JsonNode node:nodes){
+     JsonNode n=node.path("mediaRecommendation");
+     if(n.isMissingNode()||! "MANGA".equals(n.path("type").asText())||n.path("isAdult").asBoolean(true))continue;
+     String id=n.path("id").asText();
+     JsonNode titleNode=n.path("title");String title=text(titleNode,"english",text(titleNode,"romaji","Untitled"));
+     if(id.isBlank()||ownedIds.contains(id)||ownedTitles.contains(normalizeTitle(title)))continue;
+     Map<String,Object> candidate=item("anilist",id,title,
+      n.path("coverImage").path("extraLarge").asText(n.path("coverImage").path("large").asText("")),
+      n.path("description").asText(""),n.path("format").asText("MANGA"),
+      n.path("chapters").isNumber()?n.path("chapters").asInt():null,
+      n.path("averageScore").asText(""),n.path("siteUrl").asText(""));
+     candidate.put("aniListId",id);candidate.put("mangaDexId","");candidate.put("sourceBadges",List.of("AniList","Recommended"));
+     ranked.putIfAbsent(id,candidate);
+    }
+   }catch(Exception ignored){ }
+  }
+  return Map.of("source","anilist-personalised","basedOn",seeds.size(),"results",new ArrayList<>(ranked.values()));
+ }
+
  @GetMapping("/library") public List<MangaLibraryItem> library(){return library.findAll();}
  @PostMapping("/library")
  public ResponseEntity<?> save(@RequestBody MangaLibraryItem input){
