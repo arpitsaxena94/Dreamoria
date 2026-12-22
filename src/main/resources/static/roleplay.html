@@ -261,7 +261,7 @@ $('editRoomForm').addEventListener('submit',async e=>{
  const characterIds=[primaryId,...Array.from($('editCastSelect').selectedOptions).map(o=>Number(o.value)).filter(id=>id!==primaryId)];
  const save=$('editRoomForm').querySelector('[type=submit]');save.disabled=true;save.textContent='Saving…';
  try{
-  const updated=await api('/api/roleplay/sessions/'+activeSession.id,{method:'PUT',body:JSON.stringify({title:$('editTitle').value.trim(),characterId:primaryId,characterIds,scenario:$('editScenario').value.trim()+(sceneFromScenario(activeSession.scenario)?'\\n\\n'+SCENE_MARKER+sceneFromScenario(activeSession.scenario):'')})});
+  const updated=await api('/api/roleplay/sessions/'+activeSession.id,{method:'PUT',body:JSON.stringify({title:$('editTitle').value.trim(),characterId:primaryId,characterIds,scenario:$('editScenario').value.trim()+(sceneFromScenario(activeSession.scenario)?'\n\n'+SCENE_MARKER+sceneFromScenario(activeSession.scenario):'')})});
   activeSession=updated;const index=sessions.findIndex(s=>Number(s.id)===Number(updated.id));if(index>=0)sessions[index]=updated;
   activeCharacter=characters.find(c=>Number(c.id)===primaryId)||null;
   $('chatAvatar').innerHTML=avatar(activeCharacter);$('chatName').textContent=activeCharacter?.name||'Roleplay';$('chatSub').textContent=updated.title;
