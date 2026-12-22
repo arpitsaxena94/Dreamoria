@@ -4,10 +4,10 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name="roleplay_world_states", uniqueConstraints=@UniqueConstraint(columnNames={"sessionId"}))
+@Table(name="roleplay_world_states", uniqueConstraints=@UniqueConstraint(columnNames={"session_id"}))
 public class RoleplayWorldState {
  @Id @GeneratedValue(strategy=GenerationType.IDENTITY) private Long id;
- @Column(nullable=false) private Long sessionId;
+ @Column(name="session_id",nullable=false) private Long sessionId;
  @Column(length=80) private String worldDay="Day 1";
  @Column(length=60) private String timeOfDay="Afternoon";
  @Column(length=80) private String weather="Clear";
