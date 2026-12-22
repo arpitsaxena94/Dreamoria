@@ -94,6 +94,7 @@ public class RoleplayFeatureController {
             context.append(m.getRole()).append(": ").append(m.getContent()).append("\n");
         }
         String characterInfo = character == null ? "" : "Character: "+character.getName()+"\nPersonality: "+character.getPersonality()+"\nBackstory: "+character.getBackstory();
+        String userDirection = String.valueOf(body.getOrDefault("prompt", ""));
         String instructions = switch(feature) {
             case "relationships" -> "Create a concise relationship/memory update: current bond, trust (0-100), affection (0-100), important shared memories, promises, conflicts and next emotional beat. Do not invent facts not supported by context; label inferences.";
             case "npcSystem" -> "Create an autonomous NPC activity plan with 3 believable off-screen actions, each with trigger, action, dialogue hook and consequence. Keep NPCs consistent with the story.";
@@ -112,7 +113,7 @@ public class RoleplayFeatureController {
             request.put("model",geminiModel); request.put("temperature",0.8);
             request.put("messages",List.of(
                 Map.of("role","system","content","You are Dreamoria's continuity-aware roleplay game master. Never control the user's character. Be specific, immersive and consistent. "+instructions),
-                Map.of("role","user","content","Room: "+session.getTitle()+"\nScene: "+session.getScene()+"\nScenario: "+session.getScenario()+"\nExisting memory: "+session.getStoryMemory()+"\n"+characterInfo+"\nRecent conversation:\n"+context)
+                Map.of("role","user","content","Room: "+session.getTitle()+"\nScene: "+session.getScene()+"\nScenario: "+session.getScenario()+"\nExisting memory: "+session.getStoryMemory()+"\n"+characterInfo+"\nUser direction: "+userDirection+"\nRecent conversation:\n"+context)
             ));
             JsonNode response=ai.post().uri("chat/completions").headers(h->h.setBearerAuth(geminiKey))
                 .contentType(MediaType.APPLICATION_JSON).body(request).retrieve().body(JsonNode.class);
