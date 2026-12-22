@@ -99,11 +99,14 @@ public class RoleplayFeatureController {
         String relationshipMemory=String.valueOf(savedState.getOrDefault("relationships",Map.of()));
         String branchMemory=String.valueOf(savedState.getOrDefault("branches",Map.of()));
         String studioMemory=String.valueOf(savedState.getOrDefault("storyStudio",Map.of()));
+        String worldMemory=String.valueOf(savedState.getOrDefault("world",Map.of()));
+        String npcMemory=String.valueOf(savedState.getOrDefault("npcSystem",Map.of()));
+        String travelMemory=String.valueOf(savedState.getOrDefault("travel",Map.of()));
         String characterInfo = character == null ? "" : "Character: "+character.getName()+"\nPersonality: "+character.getPersonality()+"\nBackstory: "+character.getBackstory();
         String userDirection = String.valueOf(body.getOrDefault("prompt", ""));
         String instructions = switch(feature) {
             case "relationships" -> "Update persistent relationship memory using ONLY events supported by the conversation. Return exactly: TRUST: <0-100 integer>; AFFECTION: <0-100 integer>; MEMORY NOTES: <concise notes>. Consider saved baseline scores and change gradually, not dramatically, unless a major event justifies it. Track friendship, affection, jealousy, rivalry, trust, promises and unresolved conflicts. Clearly mark uncertain inferences.";
-            case "npcSystem" -> "Create an autonomous NPC activity plan with 3 believable off-screen actions, each with trigger, action, dialogue hook and consequence. Keep NPCs consistent with the story.";
+            case "npcSystem" -> "Act as a persistent anime-town simulation director. Create a living schedule for named NPCs: current activity, personal goal, next planned activity, likely meeting place, relationships and a believable trigger for approaching the player. Include at least 3 distinct NPC actions with time/location, dialogue hook and consequence. Respect school/work hours, shop opening times, weather, festival calendar and prior events. Do not make NPCs omniscient or control the player's character.";
             case "branches" -> "Create exactly three meaningfully different playable choices and three distinct possible endings. Use exact format: CHOICES: then numbered choice lines; ENDINGS: then numbered ending title — short description lines. Choices must lead to materially different consequences.";
             case "plot" -> "Write a continuity-aware next chapter with emotionally resonant character motivations, suspense, suitable romance/comedy/conflict, an earned twist and a strong cliffhanger. Let events emerge from past choices and relationship memory. Never decide the user's actions; end at a playable decision.";
             case "dynamic" -> "Generate one continuity-aware event of the requested type. Ground it in character motives and past events, include setup, believable reactions, consequences and a playable hook. Do not force romance or danger if it is not earned. Never decide the user's actions.";
@@ -115,14 +118,14 @@ public class RoleplayFeatureController {
             case "entry" -> "Write a vivid, dramatic entrance for the named assigned character, with physical action, atmosphere, dialogue and a playable hook. Do not control the user's character.";
             case "groupChat" -> "Write a multi-character dialogue scene. Every line must use the exact format Character Name: dialogue. Keep each character's voice distinct, let characters respond to one another, and never speak for the user.";
             case "replay" -> "Create a chronological recap of recent scenes with locations, characters, emotional beats and unresolved hooks.";
-            default -> "Simulate the living world: advance time, weather, ambient events, NPC activity and 2 story hooks. Keep continuity and avoid overriding user decisions.";
+            default -> "Simulate a persistent living anime town. Advance the in-world clock by a believable interval and describe the resulting time-of-day, weather, season, school timetable, shop activity, festival/calendar activity and independent NPC routines. Include 2-3 events that can happen without the player, with clear locations and optional hooks. Respect saved world rules and never override player decisions.";
         };
         try {
             Map<String,Object> request = new LinkedHashMap<>();
             request.put("model",geminiModel); request.put("temperature",0.8);
             request.put("messages",List.of(
                 Map.of("role","system","content","You are Dreamoria's continuity-aware roleplay game master. Never control the user's character. Be specific, immersive and consistent. "+instructions),
-                Map.of("role","user","content","Room: "+session.getTitle()+"\\nScene: "+session.getScene()+"\\nScenario: "+session.getScenario()+"\\nLong-term story memory: "+session.getStoryMemory()+"\\nSaved relationship memory and baseline scores: "+relationshipMemory+"\\nCurrent branch and prior choices/endings: "+branchMemory+"\\nStory Studio settings: "+studioMemory+"\\n"+characterInfo+"\\nUser direction: "+userDirection+"\\nRecent conversation (chronological):\\n"+context)
+                Map.of("role","user","content","Room: "+session.getTitle()+"\\nScene: "+session.getScene()+"\\nScenario: "+session.getScenario()+"\\nLong-term story memory: "+session.getStoryMemory()+"\\nSaved relationship memory and baseline scores: "+relationshipMemory+"\\nCurrent branch and prior choices/endings: "+branchMemory+"\\nStory Studio settings: "+studioMemory+"\\nPersistent world clock, weather, season, timetable, festivals and shops: "+worldMemory+"\\nNPC autonomy settings and routines: "+npcMemory+"\\nVisited/current travel locations: "+travelMemory+"\\n"+characterInfo+"\\nUser direction: "+userDirection+"\\nRecent conversation (chronological):\\n"+context)
             ));
             JsonNode response=ai.post().uri("chat/completions").headers(h->h.setBearerAuth(geminiKey))
                 .contentType(MediaType.APPLICATION_JSON).body(request).retrieve().body(JsonNode.class);
