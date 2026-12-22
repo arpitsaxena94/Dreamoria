@@ -82,7 +82,7 @@ public class RoleplayFeatureController {
         if (geminiKey.isBlank()) return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
             .body(Map.of("error", "Gemini API key is not configured for Dreamoria."));
         String feature = String.valueOf(body.getOrDefault("feature", "world"));
-        Set<String> allowed = Set.of("relationships","npcSystem","world","branches","plot","twist","scene","travel","character","npcConversation","replay","entry","groupChat");
+        Set<String> allowed = Set.of("relationships","npcSystem","world","branches","plot","twist","scene","travel","character","npcConversation","replay","entry","groupChat","dynamic");
         if (!allowed.contains(feature)) return ResponseEntity.badRequest().body(Map.of("error","Unsupported AI feature."));
         RoleplaySession session = sessionOpt.get();
         CharacterProfile character = characters.findById(session.getCharacterId()).orElse(null);
@@ -100,6 +100,7 @@ public class RoleplayFeatureController {
             case "npcSystem" -> "Create an autonomous NPC activity plan with 3 believable off-screen actions, each with trigger, action, dialogue hook and consequence. Keep NPCs consistent with the story.";
             case "branches" -> "Create three meaningfully different next-story choices and three distinct possible endings. Format as clear numbered choices followed by ending titles and short descriptions.";
             case "plot" -> "Write a continuity-aware next chapter with emotional stakes, suspense, suitable romance/comedy/conflict, an earned twist and cliffhanger. Never decide the user's actions.";
+            case "dynamic" -> "Generate one continuity-aware event of the requested type. Ground it in character motives and past events, include setup, believable reactions, consequences and a playable hook. Do not force romance or danger if it is not earned. Never decide the user's actions.";
             case "twist" -> "Create one surprising but earned plot twist with subtle foreshadowing, consequences and a playable scene hook.";
             case "scene" -> "Write a cinematic scene transition with sensory details, atmosphere, character entrances and a natural opening for the user.";
             case "travel" -> "Create a believable journey to the requested destination, updating world time/weather and ending with an arrival hook.";
