@@ -1,17 +1,8 @@
 const { app, BrowserWindow, dialog } = require('electron');
-const { spawn } = require('child_process');
 const path = require('path');
-const fs = require('fs');
 
-let backendProcess = null;
 let isQuitting = false;
-const APP_URL = 'http://127.0.0.1:8080/';
-
-function resourcePath(...parts) {
-  return app.isPackaged
-    ? path.join(process.resourcesPath, ...parts)
-    : path.join(__dirname, 'resources', ...parts);
-}
+const APP_URL = 'https://dreamoria.onrender.com/';
 
 async function serverIsReady() {
   try {
@@ -22,33 +13,13 @@ async function serverIsReady() {
   }
 }
 
-function startBackend() {
-  const jar = resourcePath('backend', 'dreamoria.jar');
-  const java = resourcePath('runtime', 'bin', 'java.exe');
-  if (!fs.existsSync(jar)) throw new Error('Dreamoria backend JAR was not found: ' + jar);
-  if (!fs.existsSync(java)) throw new Error('Bundled Java runtime was not found: ' + java);
-
-  backendProcess = spawn(java, ['-jar', jar, '--server.address=127.0.0.1'], {
-    cwd: app.getPath('userData'),
-    windowsHide: true,
-    stdio: 'ignore'
-  });
-  backendProcess.on('error', error => console.error('Backend launch error:', error));
-  backendProcess.on('exit', code => {
-    if (!isQuitting && code !== 0) console.error('Dreamoria backend exited with code:', code);
-  });
-}
-
 async function waitForBackend(timeoutMs = 90000) {
   const started = Date.now();
   while (Date.now() - started < timeoutMs) {
     if (await serverIsReady()) return;
-    if (backendProcess && backendProcess.exitCode !== null) {
-      throw new Error('Dreamoria backend stopped while starting. Check that MySQL 8 is running and the dreamoria database is available.');
-    }
     await new Promise(resolve => setTimeout(resolve, 1000));
   }
-  throw new Error('Dreamoria did not start within 90 seconds. Please check MySQL 8 and try again.');
+  throw new Error('Dreamoria online service is not responding. Check your internet connection and try again.');
 }
 
 async function createWindow() {
@@ -67,7 +38,6 @@ async function createWindow() {
 
 app.whenReady().then(async () => {
   try {
-    if (!(await serverIsReady())) startBackend();
     await waitForBackend();
     await createWindow();
   } catch (error) {
@@ -80,11 +50,6 @@ app.whenReady().then(async () => {
       catch (error) { dialog.showErrorBox('Dreamoria error', error.message); }
     }
   });
-});
-
-app.on('before-quit', () => {
-  isQuitting = true;
-  if (backendProcess && !backendProcess.killed) backendProcess.kill();
 });
 
 app.on('window-all-closed', () => {
