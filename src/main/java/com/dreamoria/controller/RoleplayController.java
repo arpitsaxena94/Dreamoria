@@ -111,6 +111,8 @@ public class RoleplayController {
         session.setCharacterId(characterId);
         session.setTitle(title);
         session.setScenario(scenario);
+        String requestedRoomType = string(body.get("roomType"));
+        session.setRoomType(requestedRoomType.isBlank() ? "Lounge" : requestedRoomType.substring(0, Math.min(120, requestedRoomType.length())));
         Object castValue = body.get("characterIds");
         if (castValue instanceof Collection<?> cast) {
             LinkedHashSet<Long> ids = new LinkedHashSet<>();
@@ -159,9 +161,61 @@ public class RoleplayController {
         session.setCharacterId(characterId);
         session.setTitle(title);
         session.setScenario(scenario);
+        String requestedRoomType = string(body.get("roomType"));
+        if (!requestedRoomType.isBlank()) session.setRoomType(requestedRoomType.substring(0, Math.min(120, requestedRoomType.length())));
+        else if (session.getRoomType() == null || session.getRoomType().isBlank()) session.setRoomType("Lounge");
         session.setCastCharacterIds(castIds.stream().map(String::valueOf).collect(java.util.stream.Collectors.joining(",")));
         session.touch();
         return ResponseEntity.ok(sessions.save(session));
+    }
+
+    @GetMapping("/sessions/{id}/studio")
+    public ResponseEntity<?> getStudioSettings(@PathVariable Long id) {
+        Optional<RoleplaySession> found = sessions.findById(id);
+        if (found.isEmpty()) return ResponseEntity.notFound().build();
+        RoleplaySession room = found.get();
+        CharacterProfile character = characters.findById(room.getCharacterId()).orElse(null);
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("roomSettings", parseStudioJson(room.getStudioSettings()));
+        result.put("characterSettings", character == null ? Map.of() : parseStudioJson(character.getStudioSettings()));
+        return ResponseEntity.ok(result);
+    }
+
+    @PutMapping("/sessions/{id}/studio")
+    public ResponseEntity<?> saveStudioSettings(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+        Optional<RoleplaySession> found = sessions.findById(id);
+        if (found.isEmpty()) return ResponseEntity.notFound().build();
+        String target = string(body.get("target"));
+        Object settings = body.get("settings");
+        if (!(settings instanceof Map<?, ?>)) return ResponseEntity.badRequest().body(Map.of("error", "Studio settings are required."));
+        try {
+            String json = new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(settings);
+            if (json.length() > 5_500_000) return ResponseEntity.badRequest().body(Map.of("error", "Wallpaper/settings are too large. Please use an image under 3 MB."));
+            RoleplaySession room = found.get();
+            if ("character".equalsIgnoreCase(target)) {
+                CharacterProfile character = characters.findById(room.getCharacterId()).orElse(null);
+                if (character == null) return ResponseEntity.badRequest().body(Map.of("error", "Room character not found."));
+                character.setStudioSettings(json);
+                characters.save(character);
+            } else {
+                room.setStudioSettings(json);
+                room.touch();
+                sessions.save(room);
+            }
+            return ResponseEntity.ok(Map.of("saved", true, "target", "character".equalsIgnoreCase(target) ? "character" : "room"));
+        } catch (com.fasterxml.jackson.core.JsonProcessingException ex) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Could not save Chat Studio settings."));
+        }
+    }
+
+    private Map<String, Object> parseStudioJson(String json) {
+        if (json == null || json.isBlank()) return Map.of();
+        try {
+            return new com.fasterxml.jackson.databind.ObjectMapper().readValue(json, new com.fasterxml.jackson.core.type.TypeReference<Map<String, Object>>() {});
+        } catch (Exception ex) {
+            log.warn("Could not parse saved Chat Studio settings", ex);
+            return Map.of();
+        }
     }
 
     @PutMapping("/sessions/{id}/player-character")
