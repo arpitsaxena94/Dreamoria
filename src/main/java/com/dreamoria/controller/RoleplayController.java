@@ -144,7 +144,7 @@ public class RoleplayController {
         // Keep the user's separately saved player-character metadata/profile intact.
         String oldScenario = safeText(session.getScenario());
         int playerMetaAt = oldScenario.indexOf("[DREAMORIA_PLAYER_META]");
-        if (playerMetaAt >= 0) {
+        if (playerMetaAt >= 0 && !scenario.contains("[DREAMORIA_PLAYER_META]")) {
             String playerProfile = oldScenario.substring(playerMetaAt).trim();
             scenario = (scenario.isBlank() ? "" : scenario + "\n\n") + playerProfile;
         }
@@ -163,7 +163,12 @@ public class RoleplayController {
         session.setScenario(scenario);
         String requestedRoomType = string(body.get("roomType"));
         if (!requestedRoomType.isBlank()) session.setRoomType(requestedRoomType.substring(0, Math.min(120, requestedRoomType.length())));
-        else if (session.getRoomType() == null || session.getRoomType().isBlank()) session.setRoomType("Lounge");
+        else if (session.getRoomType() == null || session.getRoomType().isBlank()) {
+            String marker = "[DREAMORIA_ROOM_TYPE]";
+            int markerAt = scenario.indexOf(marker);
+            String legacyType = markerAt >= 0 ? scenario.substring(markerAt + marker.length()).split("\\R", 2)[0].trim() : "";
+            session.setRoomType(legacyType.isBlank() ? "Lounge" : legacyType.substring(0, Math.min(120, legacyType.length())));
+        }
         session.setCastCharacterIds(castIds.stream().map(String::valueOf).collect(java.util.stream.Collectors.joining(",")));
         session.touch();
         return ResponseEntity.ok(sessions.save(session));
