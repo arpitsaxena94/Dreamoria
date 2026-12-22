@@ -20,6 +20,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.*;
+import org.springframework.transaction.annotation.Transactional;
 
 @RestController
 @RequestMapping("/api/roleplay")
@@ -303,6 +304,7 @@ public class RoleplayController {
     }
 
     @DeleteMapping("/sessions/{id}")
+    @Transactional
     public ResponseEntity<Void> deleteSession(@PathVariable Long id) {
         if (!sessions.existsById(id)) return ResponseEntity.notFound().build();
         messages.deleteBySessionId(id);
