@@ -9,7 +9,8 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.nio.file.*;\nimport java.nio.file.StandardCopyOption;
+import java.nio.file.*;
+import java.nio.file.StandardCopyOption;
 import java.time.Duration;
 import java.util.*;
 
@@ -103,7 +104,8 @@ public class PortraitController {
         if (!filename.matches("[a-f0-9-]{36}\\.(jpg|png|webp|gif)")) return ResponseEntity.badRequest().build();
         Path file = portraitDir.resolve(filename).normalize();
         if (!file.startsWith(portraitDir) || !Files.isRegularFile(file)) return ResponseEntity.notFound().build();
-        MediaType contentType = filename.endsWith(".png") ? MediaType.IMAGE_PNG : filename.endsWith(".webp") ? MediaType.parseMediaType("image/webp") : filename.endsWith(".gif") ? MediaType.IMAGE_GIF : MediaType.IMAGE_JPEG;\n        return ResponseEntity.ok().contentType(contentType)
+        MediaType contentType = filename.endsWith(".png") ? MediaType.IMAGE_PNG : filename.endsWith(".webp") ? MediaType.parseMediaType("image/webp") : filename.endsWith(".gif") ? MediaType.IMAGE_GIF : MediaType.IMAGE_JPEG;
+        return ResponseEntity.ok().contentType(contentType)
             .cacheControl(CacheControl.noCache()).body(new org.springframework.core.io.FileSystemResource(file));
     }
 }
