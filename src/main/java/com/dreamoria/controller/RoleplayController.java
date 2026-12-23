@@ -318,6 +318,13 @@ public class RoleplayController {
         if (content.length() > 8000) return ResponseEntity.badRequest().body(Map.of("error", "Message is too long (maximum 8,000 characters)."));
         String role = "ASSISTANT".equalsIgnoreCase(string(body.get("role"))) ? "ASSISTANT" : "USER";
         RoleplaySession session = found.get();
+        if ("USER".equals(role)) {
+            Long playerCharacterId = number(body.get("playerCharacterId"));
+            if (playerCharacterId != null) {
+                if (characters.findById(playerCharacterId).isEmpty()) return ResponseEntity.badRequest().body(Map.of("error", "Selected player character was not found."));
+                content = "[[DREAMORIA_PLAYER:" + playerCharacterId + "]] " + content;
+            }
+        }
         if ("ASSISTANT".equals(role)) {
             LinkedHashSet<Long> cast = new LinkedHashSet<>();
             if (session.getCharacterId() != null) cast.add(session.getCharacterId());
@@ -477,6 +484,11 @@ public class RoleplayController {
         if (sessionOpt.isEmpty()) return ResponseEntity.notFound().build();
 
         String content = body.getOrDefault("content", "").trim();
+        Long playerCharacterId = number(body.get("playerCharacterId"));
+        if (playerCharacterId != null) {
+            if (characters.findById(playerCharacterId).isEmpty()) return ResponseEntity.badRequest().body(Map.of("error", "Selected player character was not found."));
+            content = "[[DREAMORIA_PLAYER:" + playerCharacterId + "]] " + content;
+        }
         if (content.isBlank()) return ResponseEntity.badRequest().body(Map.of("error", "Message cannot be empty."));
         if (content.length() > 8000) return ResponseEntity.badRequest().body(Map.of("error", "Message is too long (maximum 8,000 characters)."));
 
@@ -521,7 +533,8 @@ public class RoleplayController {
             for (int i = start; i < history.size(); i++) {
                 RoleplayMessage item = history.get(i);
                 String role = "ASSISTANT".equals(item.getRole()) ? "assistant" : "user";
-                promptMessages.add(Map.of("role", role, "content", item.getContent()));
+                String historyContent = item.getContent().replaceFirst("^\\[\\[DREAMORIA_PLAYER:\\d+\\]\\]\\s*", "");
+                promptMessages.add(Map.of("role", role, "content", historyContent));
             }
 
             Map<String, Object> request = new LinkedHashMap<>();
